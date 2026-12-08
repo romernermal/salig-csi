@@ -1,0 +1,12 @@
+{
+  "appId": "com.csifall.alert",
+  "appName": "CSI Fall Alert",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

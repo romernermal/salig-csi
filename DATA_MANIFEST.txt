@@ -1,0 +1,605 @@
+DATA MANIFEST — generated 2026-12-08
+This private repo holds a code-review subset. The paths below exist locally
+under /home/cosmic/Desktop/SALIG CSI but are NOT committed (a few exceptions
+are marked in README.md: settings.json, 12 newest capture logs, 2 RECORDINGS
+logs, dataset/README.md, and the two vendor app_main.c files).
+
+Bulk directories (size measured 2026-12-08):
+    3.9G  esp-idf/
+    1.1G  .venv/
+    375M  esp-csi/
+    185M  node_modules/
+     50M  mobile_apk_backup_20261029_191318/
+     22M  mobile_apk/node_modules/
+     26M  mobile_apk/android/app/build/
+    1.6M  mobile_apk/android/.gradle/
+    39.9 M  captures.rar
+   106.6 M  csi-project.tar.gz
+     0.0 M  mobile_apk_backup_20261029_191318
+
+Individual data files (YYYY-MM-DD, bytes, path):
+  2026-11-23        494  captures/settings.json
+  2026-11-12   17791088  models/model_c_both.joblib
+  2026-11-12    9650319  models/model_b_cluttered.joblib
+  2026-11-12    7602435  models/model_a_non_cluttered.joblib
+  2026-10-28   13239430  models/demo_model.joblib
+  2026-10-27       1896  dataset/README.md
+  2026-10-27    1298214  dataset/cluttered/baseline/Clutteredchill5_20261027_182352.log
+  2026-10-27        480  dataset/cluttered/settings.json
+  2026-10-27    1298350  dataset/cluttered/baseline/Clutteredchill4_20261027_182332.log
+  2026-10-27    1301061  dataset/cluttered/baseline/Clutteredchill3_20261027_182309.log
+  2026-10-27    1301375  dataset/cluttered/baseline/Clutteredchill2_20261027_182251.log
+  2026-10-27    1304573  dataset/cluttered/baseline/Clutteredchill1_20261027_182229.log
+  2026-10-27    1292203  dataset/cluttered/stand_to_sit/Clutteredsitfloor33_20261027_182203.log
+  2026-10-27    1301567  dataset/cluttered/stand_to_sit/Clutteredsitfloor32_20261027_182131.log
+  2026-10-27    1294778  dataset/cluttered/stand_to_sit/Clutteredsitfloor31_20261027_182025.log
+  2026-10-27    1290672  dataset/cluttered/stand_to_sit/Clutteredsitfloor30_20261027_181947.log
+  2026-10-27    1286961  dataset/cluttered/stand_to_sit/Clutteredsitfloor29_20261027_181916.log
+  2026-10-27    1302047  dataset/cluttered/stand_to_sit/Clutteredsitfloor28_20261027_181842.log
+  2026-10-27    1302987  dataset/cluttered/stand_to_sit/Clutteredsitfloor27_20261027_181754.log
+  2026-10-27    1302597  dataset/cluttered/stand_to_sit/Clutteredsitfloor26_20261027_181729.log
+  2026-10-27    1303435  dataset/cluttered/stand_to_sit/Clutteredsitfloor25_20261027_181657.log
+  2026-10-27    1303519  dataset/cluttered/stand_to_sit/Clutteredsitfloor24_20261027_181630.log
+  2026-10-27    1310417  dataset/cluttered/stand_to_sit/Clutteredsitfloor23_20261027_181546.log
+  2026-10-27    1305310  dataset/cluttered/stand_to_sit/Clutteredsitfloor22_20261027_181513.log
+  2026-10-27    1304745  dataset/cluttered/stand_to_sit/Clutteredsitfloor21_20261027_181445.log
+  2026-10-27    1303115  dataset/cluttered/stand_to_sit/Clutteredsitfloor20_20261027_181413.log
+  2026-10-27    1299269  dataset/cluttered/stand_to_sit/Clutteredsitfloor19_20261027_181343.log
+  2026-10-27    1298709  dataset/cluttered/stand_to_sit/Clutteredsitfloor18_20261027_181319.log
+  2026-10-27    1302937  dataset/cluttered/stand_to_sit/Clutteredsitfloor17_20261027_181250.log
+  2026-10-27    1301745  dataset/cluttered/stand_to_sit/Clutteredsitfloor16_20261027_181223.log
+  2026-10-27    1300555  dataset/cluttered/stand_to_sit/Clutteredsitchair15_20261027_181151.log
+  2026-10-27    1308209  dataset/cluttered/stand_to_sit/Clutteredsitchair14_20261027_181116.log
+  2026-10-27    1310093  dataset/cluttered/stand_to_sit/Clutteredsitchair13_20261027_181042.log
+  2026-10-27    1304229  dataset/cluttered/stand_to_sit/Clutteredsitchair12_20261027_181012.log
+  2026-10-27    1296002  dataset/cluttered/stand_to_sit/Clutteredsitchair11_20261027_180935.log
+  2026-10-27    1291576  dataset/cluttered/stand_to_sit/Clutteredsitchair10_20261027_180908.log
+  2026-10-27    1277280  dataset/cluttered/stand_to_sit/Clutteredsitchair9_20261027_180829.log
+  2026-10-27    1300797  dataset/cluttered/stand_to_sit/Clutteredsitchair8_20261027_180801.log
+  2026-10-27    1286645  dataset/cluttered/stand_to_sit/Clutteredsitchair7_20261027_180731.log
+  2026-10-27    1302098  dataset/cluttered/stand_to_sit/Clutteredsitchair6_20261027_180703.log
+  2026-10-27    1279688  dataset/cluttered/stand_to_sit/Clutteredsitchair5_20261027_180635.log
+  2026-10-27    1304571  dataset/cluttered/stand_to_sit/Clutteredsitchair4_20261027_180547.log
+  2026-10-27    1294578  dataset/cluttered/stand_to_sit/Clutteredsitchair3_20261027_180517.log
+  2026-10-27    1303893  dataset/cluttered/stand_to_sit/Clutteredsitchair2_20261027_180450.log
+  2026-10-27    1301475  dataset/cluttered/stand_to_sit/Clutteredsitchair1_20261027_180417.log
+  2026-10-27    1301400  dataset/cluttered/sit_to_stand/Clutteredstandfloor32_20261027_180334.log
+  2026-10-27    1309706  dataset/cluttered/sit_to_stand/Clutteredstandfloor31_20261027_180311.log
+  2026-10-27    1305598  dataset/cluttered/sit_to_stand/Clutteredstandfloor30_20261027_180232.log
+  2026-10-27    1304553  dataset/cluttered/sit_to_stand/Clutteredstandfloor29_20261027_180205.log
+  2026-10-27    1301256  dataset/cluttered/sit_to_stand/Clutteredstandfloor28_20261027_180130.log
+  2026-10-27    1302350  dataset/cluttered/sit_to_stand/Clutteredstandfloor27_20261027_180102.log
+  2026-10-27    1284974  dataset/cluttered/sit_to_stand/Clutteredstandfloor26_20261027_180033.log
+  2026-10-27    1310447  dataset/cluttered/sit_to_stand/Clutteredstandfloor25_20261027_175955.log
+  2026-10-27    1293756  dataset/cluttered/sit_to_stand/Clutteredstandfloor24_20261027_175918.log
+  2026-10-27    1299264  dataset/cluttered/sit_to_stand/Clutteredstandfloor23_20261027_175828.log
+  2026-10-27    1289866  dataset/cluttered/sit_to_stand/Clutteredstandfloor22_20261027_175756.log
+  2026-10-27    1297855  dataset/cluttered/sit_to_stand/Clutteredstandfloor21_20261027_175721.log
+  2026-10-27    1304662  dataset/cluttered/sit_to_stand/Clutteredstandfloor20_20261027_175652.log
+  2026-10-27    1302456  dataset/cluttered/sit_to_stand/Clutteredstandfloor19_20261027_175620.log
+  2026-10-27    1276026  dataset/cluttered/sit_to_stand/Clutteredstandfloor18_20261027_175554.log
+  2026-10-27    1288889  dataset/cluttered/sit_to_stand/Clutteredstandfloor17_20261027_175521.log
+  2026-10-27    1282680  dataset/cluttered/sit_to_stand/Clutteredstandfloor16_20261027_175449.log
+  2026-10-27    1290552  dataset/cluttered/sit_to_stand/Clutteredstandchair15_20261027_175340.log
+  2026-10-27    1291155  dataset/cluttered/sit_to_stand/Clutteredstandchair14_20261027_175315.log
+  2026-10-27    1299663  dataset/cluttered/sit_to_stand/Clutteredstandchair13_20261027_175237.log
+  2026-10-27    1260372  dataset/cluttered/sit_to_stand/Clutteredstandchair12_20261027_175207.log
+  2026-10-27    1290408  dataset/cluttered/sit_to_stand/Clutteredstandchair11_20261027_175137.log
+  2026-10-27    1287216  dataset/cluttered/sit_to_stand/Clutteredstandchair10_20261027_175104.log
+  2026-10-27    1300267  dataset/cluttered/sit_to_stand/Clutteredstandchair9_20261027_175024.log
+  2026-10-27    1305317  dataset/cluttered/sit_to_stand/Clutteredstandchair8_20261027_174949.log
+  2026-10-27    1300491  dataset/cluttered/sit_to_stand/Clutteredstandchair7_20261027_174921.log
+  2026-10-27    1297739  dataset/cluttered/sit_to_stand/Clutteredstandchair6_20261027_174336.log
+  2026-10-27    1286898  dataset/cluttered/sit_to_stand/Clutteredstandchair5_20261027_174300.log
+  2026-10-27    1301883  dataset/cluttered/sit_to_stand/Clutteredstandchair4_20261027_174228.log
+  2026-10-27    1289967  dataset/cluttered/sit_to_stand/Clutteredstandchair3_20261027_174136.log
+  2026-10-27    1292445  dataset/cluttered/sit_to_stand/Clutteredstandchair2_20261027_174110.log
+  2026-10-27    1299415  dataset/cluttered/sit_to_stand/Clutteredstandchair1_20261027_174043.log
+  2026-10-27    1287524  dataset/quarantine/jumps/cluttered__jump/Clutteredjump33_20261027_173941.log
+  2026-10-27    1301362  dataset/quarantine/jumps/cluttered__jump/Clutteredjump32_20261027_173815.log
+  2026-10-27    1300408  dataset/quarantine/jumps/cluttered__jump/Clutteredjump31_20261027_173308.log
+  2026-10-27    1299809  dataset/quarantine/jumps/cluttered__jump/Clutteredjump30_20261027_173225.log
+  2026-10-27    1301784  dataset/quarantine/jumps/cluttered__jump/Clutteredjump29_20261027_173155.log
+  2026-10-27    1304251  dataset/quarantine/jumps/cluttered__jump/Clutteredjump28_20261027_173127.log
+  2026-10-27    1307064  dataset/quarantine/jumps/cluttered__jump/Clutteredjump27_20261027_173045.log
+  2026-10-27    1306339  dataset/quarantine/jumps/cluttered__jump/Clutteredjump26_20261027_173015.log
+  2026-10-27    1309154  dataset/quarantine/jumps/cluttered__jump/Clutteredjump25_20261027_172949.log
+  2026-10-27    1308810  dataset/quarantine/jumps/cluttered__jump/Clutteredjump24_20261027_172921.log
+  2026-10-27    1303526  dataset/quarantine/jumps/cluttered__jump/Clutteredjump23_20261027_172819.log
+  2026-10-27    1307827  dataset/quarantine/jumps/cluttered__jump/Clutteredjump22_20261027_172720.log
+  2026-10-27    1307785  dataset/quarantine/jumps/cluttered__jump/Clutteredjump21_20261027_172650.log
+  2026-10-27    1304685  dataset/quarantine/jumps/cluttered__jump/Clutteredjump20_20261027_172623.log
+  2026-10-27    1299114  dataset/quarantine/jumps/cluttered__jump/Clutteredjump19_20261027_172555.log
+  2026-10-27    1309495  dataset/quarantine/jumps/cluttered__jump/Clutteredjump18_20261027_172505.log
+  2026-10-27    1278927  dataset/quarantine/jumps/cluttered__jump/Clutteredjump17_20261027_172311.log
+  2026-10-27    1299696  dataset/quarantine/jumps/cluttered__jump/Clutteredjump16_20261027_172224.log
+  2026-10-27    1288547  dataset/quarantine/jumps/cluttered__jump/Clutteredjump15_20261027_172152.log
+  2026-10-27    1295826  dataset/quarantine/jumps/cluttered__jump/Clutteredjump14_20261027_172123.log
+  2026-10-27    1313286  dataset/quarantine/jumps/cluttered__jump/Clutteredjump13_20261027_172055.log
+  2026-10-27    1305621  dataset/quarantine/jumps/cluttered__jump/Clutteredjump12_20261027_172024.log
+  2026-10-27    1310228  dataset/quarantine/jumps/cluttered__jump/Clutteredjump11_20261027_171947.log
+  2026-10-27    1306320  dataset/quarantine/jumps/cluttered__jump/Clutteredjump10_20261027_171847.log
+  2026-10-27    1311966  dataset/quarantine/jumps/cluttered__jump/Clutteredjump9_20261027_171802.log
+  2026-10-27    1318444  dataset/quarantine/jumps/cluttered__jump/Clutteredjump8_20261027_171733.log
+  2026-10-27    1319046  dataset/quarantine/jumps/cluttered__jump/Clutteredjump7_20261027_171658.log
+  2026-10-27    1309809  dataset/quarantine/jumps/cluttered__jump/Clutteredjump6_20261027_171603.log
+  2026-10-27    1312087  dataset/quarantine/jumps/cluttered__jump/Clutteredjump5_20261027_171536.log
+  2026-10-27    1317229  dataset/quarantine/jumps/cluttered__jump/Clutteredjump4_20261027_171509.log
+  2026-10-27    1311206  dataset/quarantine/jumps/cluttered__jump/Clutteredjump3_20261027_171429.log
+  2026-10-27    1310894  dataset/quarantine/jumps/cluttered__jump/Clutteredjump2_20261027_171032.log
+  2026-10-27    1305404  dataset/quarantine/jumps/cluttered__jump/Clutteredjump2_20261027_171005.log
+  2026-10-27    1307822  dataset/quarantine/jumps/cluttered__jump/Clutteredjum1_20261027_170916.log
+  2026-10-27    1307301  dataset/cluttered/fall/ClutteredFall43_20261027_170725.log
+  2026-10-27    1307301  captures/ClutteredFall43_20261027_170725.log
+  2026-10-27    1305936  dataset/cluttered/fall/ClutteredFall42_20261027_170644.log
+  2026-10-27    1305936  captures/ClutteredFall42_20261027_170644.log
+  2026-10-27    1305248  dataset/cluttered/fall/ClutteredFall41_20261027_170440.log
+  2026-10-27    1305248  captures/ClutteredFall41_20261027_170440.log
+  2026-10-27    1295109  dataset/cluttered/fall/ClutteredFall40_20261027_170403.log
+  2026-10-27    1295109  captures/ClutteredFall40_20261027_170403.log
+  2026-10-27    1304805  dataset/cluttered/fall/ClutteredFall39_20261027_170317.log
+  2026-10-27    1304805  captures/ClutteredFall39_20261027_170317.log
+  2026-10-27    1296707  dataset/cluttered/fall/ClutteredFall38_20261027_170241.log
+  2026-10-27    1296707  captures/ClutteredFall38_20261027_170241.log
+  2026-10-27    1286862  dataset/cluttered/fall/ClutteredFall37_20261027_170209.log
+  2026-10-27    1286862  captures/ClutteredFall37_20261027_170209.log
+  2026-10-27    1311314  dataset/cluttered/fall/ClutteredFall36_20261027_170134.log
+  2026-10-27    1311314  captures/ClutteredFall36_20261027_170134.log
+  2026-10-27    1301584  dataset/cluttered/fall/ClutteredFall35_20261027_170025.log
+  2026-10-27    1301584  captures/ClutteredFall35_20261027_170025.log
+  2026-10-27    1301624  dataset/cluttered/fall/ClutteredFall34_20261027_165953.log
+  2026-10-27    1301624  captures/ClutteredFall34_20261027_165953.log
+  2026-10-27    1302160  dataset/cluttered/fall/ClutteredFall33_20261027_165835.log
+  2026-10-27    1302160  captures/ClutteredFall33_20261027_165835.log
+  2026-10-27    1280804  dataset/cluttered/fall/ClutteredFall32_20261027_165755.log
+  2026-10-27    1280804  captures/ClutteredFall32_20261027_165755.log
+  2026-10-27    1297083  dataset/cluttered/fall/ClutteredFall31_20261027_165607.log
+  2026-10-27    1297083  captures/ClutteredFall31_20261027_165607.log
+  2026-10-27    1291387  dataset/cluttered/fall/ClutteredFall30_20261027_165520.log
+  2026-10-27    1291387  captures/ClutteredFall30_20261027_165520.log
+  2026-10-27    1298785  dataset/cluttered/fall/ClutteredFall29_20261027_165441.log
+  2026-10-27    1298785  captures/ClutteredFall29_20261027_165441.log
+  2026-10-27    1298777  dataset/cluttered/fall/ClutteredFall28_20261027_165411.log
+  2026-10-27    1298777  captures/ClutteredFall28_20261027_165411.log
+  2026-10-27    1277913  dataset/cluttered/fall/ClutteredFall27_20261027_165338.log
+  2026-10-27    1277913  captures/ClutteredFall27_20261027_165338.log
+  2026-10-27    1303066  dataset/cluttered/fall/ClutteredFall26_20261027_165307.log
+  2026-10-27    1303066  captures/ClutteredFall26_20261027_165307.log
+  2026-10-27    1297288  dataset/cluttered/fall/ClutteredFall25_20261027_165156.log
+  2026-10-27    1297288  captures/ClutteredFall25_20261027_165156.log
+  2026-10-27    1301694  dataset/cluttered/fall/ClutteredFall24_20261027_165128.log
+  2026-10-27    1301694  captures/ClutteredFall24_20261027_165128.log
+  2026-10-27    1304774  dataset/cluttered/fall/ClutteredFall23_20261027_165045.log
+  2026-10-27    1304774  captures/ClutteredFall23_20261027_165045.log
+  2026-10-27    1296024  dataset/cluttered/fall/ClutteredFall22_20261027_165009.log
+  2026-10-27    1296024  captures/ClutteredFall22_20261027_165009.log
+  2026-10-27    1303283  dataset/cluttered/fall/ClutteredFall21_20261027_164936.log
+  2026-10-27    1303283  captures/ClutteredFall21_20261027_164936.log
+  2026-10-27    1298244  dataset/cluttered/fall/ClutteredFall20_20261027_164854.log
+  2026-10-27    1298244  captures/ClutteredFall20_20261027_164854.log
+  2026-10-27    1305840  dataset/cluttered/fall/ClutteredFall19_20261027_164820.log
+  2026-10-27    1305840  captures/ClutteredFall19_20261027_164820.log
+  2026-10-27    1297468  dataset/cluttered/fall/ClutteredFall18_20261027_164751.log
+  2026-10-27    1297468  captures/ClutteredFall18_20261027_164751.log
+  2026-10-27    1296561  dataset/cluttered/fall/ClutteredFall17_20261027_164652.log
+  2026-10-27    1296561  captures/ClutteredFall17_20261027_164652.log
+  2026-10-27    1290018  dataset/cluttered/fall/ClutteredFall16_20261027_164534.log
+  2026-10-27    1290018  captures/ClutteredFall16_20261027_164534.log
+  2026-10-27    1266720  dataset/cluttered/fall/ClutteredFall15_20261027_164502.log
+  2026-10-27    1266720  captures/ClutteredFall15_20261027_164502.log
+  2026-10-27    1302008  dataset/cluttered/fall/ClutteredFall14_20261027_164425.log
+  2026-10-27    1302008  captures/ClutteredFall14_20261027_164425.log
+  2026-10-27    1303976  dataset/cluttered/fall/ClutteredFall13_20261027_164359.log
+  2026-10-27    1303976  captures/ClutteredFall13_20261027_164359.log
+  2026-10-27    1303116  dataset/cluttered/fall/ClutteredFall12_20261027_164331.log
+  2026-10-27    1303116  captures/ClutteredFall12_20261027_164331.log
+  2026-10-27    1302098  dataset/cluttered/fall/ClutteredFall11_20261027_164306.log
+  2026-10-27    1302098  captures/ClutteredFall11_20261027_164306.log
+  2026-10-27    1302807  dataset/cluttered/fall/ClutteredFall10_20261027_164240.log
+  2026-10-27    1302807  captures/ClutteredFall10_20261027_164240.log
+  2026-10-27    1298146  dataset/cluttered/fall/ClutteredFall9_20261027_164206.log
+  2026-10-27    1298146  captures/ClutteredFall9_20261027_164206.log
+  2026-10-27    1303042  dataset/cluttered/fall/ClutteredFall8_20261027_164137.log
+  2026-10-27    1303042  captures/ClutteredFall8_20261027_164137.log
+  2026-10-27    1310113  dataset/cluttered/fall/ClutteredFall7_20261027_164046.log
+  2026-10-27    1310113  captures/ClutteredFall7_20261027_164046.log
+  2026-10-27    1297617  dataset/cluttered/fall/ClutteredFall6_20261027_163932.log
+  2026-10-27    1297617  captures/ClutteredFall6_20261027_163932.log
+  2026-10-27    1297923  dataset/cluttered/fall/ClutteredFall5_20261027_163836.log
+  2026-10-27    1297923  captures/ClutteredFall5_20261027_163836.log
+  2026-10-27    1297635  dataset/cluttered/fall/ClutteredFall4_20261027_163745.log
+  2026-10-27    1297635  captures/ClutteredFall4_20261027_163745.log
+  2026-10-27    1297798  dataset/cluttered/fall/ClutteredFall3_20261027_163703.log
+  2026-10-27    1297798  captures/ClutteredFall3_20261027_163703.log
+  2026-10-27    1288009  dataset/cluttered/fall/ClutteredFall1_20261027_163525.log
+  2026-10-27    1288009  captures/ClutteredFall1_20261027_163525.log
+  2026-10-27    1285763  dataset/cluttered/fall/ClutteredFall2_20261027_163400.log
+  2026-10-27    1285763  captures/ClutteredFall2_20261027_163400.log
+  2026-10-26    1320985  dataset/quarantine/Chill5_20261026_173536.log
+  2026-10-26    1309109  dataset/quarantine/Chill4_20261026_173517.log
+  2026-10-26    1311315  dataset/quarantine/Chill3_20261026_173450.log
+  2026-10-26    1312175  dataset/quarantine/Chill2_20261026_173431.log
+  2026-10-26    1297949  dataset/quarantine/chill1_20261026_173340.log
+  2026-10-26    1300478  dataset/quarantine/jumps/non_cluttered__jump/Jump32_20261026_173231.log
+  2026-10-26    1300354  dataset/quarantine/jumps/non_cluttered__jump/Jump31_20261026_173207.log
+  2026-10-26    1298510  dataset/quarantine/jumps/non_cluttered__jump/Jump30_20261026_173144.log
+  2026-10-26    1300947  dataset/quarantine/jumps/non_cluttered__jump/Jump29_20261026_173120.log
+  2026-10-26    1304584  dataset/quarantine/jumps/non_cluttered__jump/Jump28_20261026_173059.log
+  2026-10-26    1297965  dataset/quarantine/jumps/non_cluttered__jump/Jump27_20261026_173034.log
+  2026-10-26    1301819  dataset/quarantine/jumps/non_cluttered__jump/Jump26_20261026_173008.log
+  2026-10-26    1299149  dataset/quarantine/jumps/non_cluttered__jump/Jump25_20261026_172937.log
+  2026-10-26    1302205  dataset/quarantine/jumps/non_cluttered__jump/Jump24_20261026_172910.log
+  2026-10-26    1301935  dataset/quarantine/jumps/non_cluttered__jump/Jump23_20261026_172844.log
+  2026-10-26    1299833  dataset/quarantine/jumps/non_cluttered__jump/Jump22_20261026_172822.log
+  2026-10-26    1303294  dataset/quarantine/jumps/non_cluttered__jump/Jump21_20261026_172757.log
+  2026-10-26    1292801  dataset/quarantine/jumps/non_cluttered__jump/Jump20_20261026_172721.log
+  2026-10-26    1288300  dataset/quarantine/jumps/non_cluttered__jump/Jump19_20261026_172655.log
+  2026-10-26    1299133  dataset/quarantine/jumps/non_cluttered__jump/Jump18_20261026_172614.log
+  2026-10-26    1299167  dataset/quarantine/jumps/non_cluttered__jump/Jump17_20261026_172547.log
+  2026-10-26    1305528  dataset/quarantine/jumps/non_cluttered__jump/Jump16_20261026_172516.log
+  2026-10-26    1299370  dataset/quarantine/jumps/non_cluttered__jump/Jump15_20261026_172447.log
+  2026-10-26    1290102  dataset/quarantine/jumps/non_cluttered__jump/Jump14_20261026_172350.log
+  2026-10-26    1295478  dataset/quarantine/jumps/non_cluttered__jump/Jump13_20261026_172327.log
+  2026-10-26    1289961  dataset/quarantine/jumps/non_cluttered__jump/Jump12_20261026_172306.log
+  2026-10-26    1297454  dataset/quarantine/jumps/non_cluttered__jump/Jump11_20261026_172148.log
+  2026-10-26    1299294  dataset/quarantine/jumps/non_cluttered__jump/Jump10_20261026_172123.log
+  2026-10-26    1302684  dataset/quarantine/jumps/non_cluttered__jump/Jump9_20261026_171954.log
+  2026-10-26    1297417  dataset/quarantine/jumps/non_cluttered__jump/Jump8_20261026_171929.log
+  2026-10-26    1304091  dataset/quarantine/jumps/non_cluttered__jump/Jump7_20261026_171906.log
+  2026-10-26    1299002  dataset/quarantine/jumps/non_cluttered__jump/Jump6_20261026_171837.log
+  2026-10-26    1305054  dataset/quarantine/jumps/non_cluttered__jump/Jump5_20261026_171814.log
+  2026-10-26    1299565  dataset/quarantine/jumps/non_cluttered__jump/Jump4_20261026_171737.log
+  2026-10-26    1299104  dataset/quarantine/jumps/non_cluttered__jump/Jump3_20261026_171715.log
+  2026-10-26    1301184  dataset/quarantine/jumps/non_cluttered__jump/Jump2_20261026_171601.log
+  2026-10-26    1293159  dataset/quarantine/jumps/non_cluttered__jump/Jump1_20261026_171541.log
+  2026-10-26    1296739  stat_fall_captures/adl/Chairstand32_20261026_171444.log
+  2026-10-26    1296739  dataset/non_cluttered/sit_to_stand/Chairstand32_20261026_171444.log
+  2026-10-26    1293721  stat_fall_captures/adl/Chairstand31_20261026_171411.log
+  2026-10-26    1293721  dataset/non_cluttered/sit_to_stand/Chairstand31_20261026_171411.log
+  2026-10-26    1301388  stat_fall_captures/adl/Chairstand30_20261026_171313.log
+  2026-10-26    1301388  dataset/non_cluttered/sit_to_stand/Chairstand30_20261026_171313.log
+  2026-10-26    1290390  stat_fall_captures/adl/Chairstand29_20261026_171237.log
+  2026-10-26    1290390  dataset/non_cluttered/sit_to_stand/Chairstand29_20261026_171237.log
+  2026-10-26    1304161  stat_fall_captures/adl/Chairstand28_20261026_171150.log
+  2026-10-26    1304161  dataset/non_cluttered/sit_to_stand/Chairstand28_20261026_171150.log
+  2026-10-26    1298145  stat_fall_captures/adl/Chairstand27_20261026_171122.log
+  2026-10-26    1298145  dataset/non_cluttered/sit_to_stand/Chairstand27_20261026_171122.log
+  2026-10-26    1301333  stat_fall_captures/adl/Chairstand26_20261026_171042.log
+  2026-10-26    1301333  dataset/non_cluttered/sit_to_stand/Chairstand26_20261026_171042.log
+  2026-10-26    1301031  stat_fall_captures/adl/Chairstand25_20261026_170907.log
+  2026-10-26    1301031  dataset/non_cluttered/sit_to_stand/Chairstand25_20261026_170907.log
+  2026-10-26    1302861  stat_fall_captures/adl/Chairstand24_20261026_170835.log
+  2026-10-26    1302861  dataset/non_cluttered/sit_to_stand/Chairstand24_20261026_170835.log
+  2026-10-26    1303724  stat_fall_captures/adl/Chairstand23_20261026_170808.log
+  2026-10-26    1303724  dataset/non_cluttered/sit_to_stand/Chairstand23_20261026_170808.log
+  2026-10-26    1311230  stat_fall_captures/adl/Chairstand22_20261026_170555.log
+  2026-10-26    1311230  dataset/non_cluttered/sit_to_stand/Chairstand22_20261026_170555.log
+  2026-10-26    1291002  stat_fall_captures/adl/Chairstand21_20261026_170527.log
+  2026-10-26    1291002  dataset/non_cluttered/sit_to_stand/Chairstand21_20261026_170527.log
+  2026-10-26    1289911  stat_fall_captures/adl/Chairstand20_20261026_170500.log
+  2026-10-26    1289911  dataset/non_cluttered/sit_to_stand/Chairstand20_20261026_170500.log
+  2026-10-26    1294341  stat_fall_captures/adl/Chairstand19_20261026_170244.log
+  2026-10-26    1294341  dataset/non_cluttered/sit_to_stand/Chairstand19_20261026_170244.log
+  2026-10-26    1314081  stat_fall_captures/adl/Chairstand18_20261026_170208.log
+  2026-10-26    1314081  dataset/non_cluttered/sit_to_stand/Chairstand18_20261026_170208.log
+  2026-10-26    1294589  stat_fall_captures/adl/Chairstand17_20261026_170132.log
+  2026-10-26    1294589  dataset/non_cluttered/sit_to_stand/Chairstand17_20261026_170132.log
+  2026-10-26    1309750  stat_fall_captures/adl/Chairstand16_20261026_170102.log
+  2026-10-26    1309750  dataset/non_cluttered/sit_to_stand/Chairstand16_20261026_170102.log
+  2026-10-26    1307951  stat_fall_captures/adl/Floorstand15_20261026_165952.log
+  2026-10-26    1307951  dataset/non_cluttered/sit_to_stand/Floorstand15_20261026_165952.log
+  2026-10-26    1292407  stat_fall_captures/adl/Floorstand14_20261026_165928.log
+  2026-10-26    1292407  dataset/non_cluttered/sit_to_stand/Floorstand14_20261026_165928.log
+  2026-10-26    1304051  stat_fall_captures/adl/Floorstand13_20261026_165902.log
+  2026-10-26    1304051  dataset/non_cluttered/sit_to_stand/Floorstand13_20261026_165902.log
+  2026-10-26    1312780  stat_fall_captures/adl/Floorstand12_20261026_165837.log
+  2026-10-26    1312780  dataset/non_cluttered/sit_to_stand/Floorstand12_20261026_165837.log
+  2026-10-26    1302803  stat_fall_captures/adl/Floorstand11_20261026_165809.log
+  2026-10-26    1302803  dataset/non_cluttered/sit_to_stand/Floorstand11_20261026_165809.log
+  2026-10-26    1292018  stat_fall_captures/adl/Floorstand10_20261026_165737.log
+  2026-10-26    1292018  dataset/non_cluttered/sit_to_stand/Floorstand10_20261026_165737.log
+  2026-10-26    1306634  stat_fall_captures/adl/Floorstand9_20261026_165600.log
+  2026-10-26    1306634  dataset/non_cluttered/sit_to_stand/Floorstand9_20261026_165600.log
+  2026-10-26    1287046  stat_fall_captures/adl/Floorstand8_20261026_165507.log
+  2026-10-26    1287046  dataset/non_cluttered/sit_to_stand/Floorstand8_20261026_165507.log
+  2026-10-26    1311265  stat_fall_captures/adl/Floorstand7_20261026_165439.log
+  2026-10-26    1311265  dataset/non_cluttered/sit_to_stand/Floorstand7_20261026_165439.log
+  2026-10-26    1307998  stat_fall_captures/adl/Floorstand6_20261026_165414.log
+  2026-10-26    1307998  dataset/non_cluttered/sit_to_stand/Floorstand6_20261026_165414.log
+  2026-10-26    1315019  stat_fall_captures/adl/Floorstand5_20261026_165348.log
+  2026-10-26    1315019  dataset/non_cluttered/sit_to_stand/Floorstand5_20261026_165348.log
+  2026-10-26    1303233  stat_fall_captures/adl/Floorstand4_20261026_165321.log
+  2026-10-26    1303233  dataset/non_cluttered/sit_to_stand/Floorstand4_20261026_165321.log
+  2026-10-26    1299561  stat_fall_captures/adl/Floorstand3_20261026_165244.log
+  2026-10-26    1299561  dataset/non_cluttered/sit_to_stand/Floorstand3_20261026_165244.log
+  2026-10-26    1301761  stat_fall_captures/adl/Floorstand2_20261026_165151.log
+  2026-10-26    1301761  dataset/non_cluttered/sit_to_stand/Floorstand2_20261026_165151.log
+  2026-10-26    1300123  stat_fall_captures/adl/Floorstand1_20261026_165023.log
+  2026-10-26    1300123  dataset/non_cluttered/sit_to_stand/Floorstand1_20261026_165023.log
+  2026-10-26    1303825  stat_fall_captures/adl/Floorsit32_20261026_164917.log
+  2026-10-26    1303825  dataset/non_cluttered/stand_to_sit/Floorsit32_20261026_164917.log
+  2026-10-26    1285072  stat_fall_captures/adl/Floorsit31_20261026_164843.log
+  2026-10-26    1285072  dataset/non_cluttered/stand_to_sit/Floorsit31_20261026_164843.log
+  2026-10-26    1270044  stat_fall_captures/adl/Floorsit30_20261026_164808.log
+  2026-10-26    1270044  dataset/non_cluttered/stand_to_sit/Floorsit30_20261026_164808.log
+  2026-10-26    1293907  stat_fall_captures/adl/Floorsit29_20261026_164717.log
+  2026-10-26    1293907  dataset/non_cluttered/stand_to_sit/Floorsit29_20261026_164717.log
+  2026-10-26    1295519  stat_fall_captures/adl/Floorsit28_20261026_164639.log
+  2026-10-26    1295519  dataset/non_cluttered/stand_to_sit/Floorsit28_20261026_164639.log
+  2026-10-26    1295891  stat_fall_captures/adl/Floorsit27_20261026_164615.log
+  2026-10-26    1295891  dataset/non_cluttered/stand_to_sit/Floorsit27_20261026_164615.log
+  2026-10-26    1291030  stat_fall_captures/adl/Floorsit26_20261026_164551.log
+  2026-10-26    1291030  dataset/non_cluttered/stand_to_sit/Floorsit26_20261026_164551.log
+  2026-10-26    1292587  stat_fall_captures/adl/Floorsit25_20261026_164510.log
+  2026-10-26    1292587  dataset/non_cluttered/stand_to_sit/Floorsit25_20261026_164510.log
+  2026-10-26    1290187  stat_fall_captures/adl/Floorsit24_20261026_164449.log
+  2026-10-26    1290187  dataset/non_cluttered/stand_to_sit/Floorsit24_20261026_164449.log
+  2026-10-26    1280035  stat_fall_captures/adl/Floorsit23_20261026_164423.log
+  2026-10-26    1280035  dataset/non_cluttered/stand_to_sit/Floorsit23_20261026_164423.log
+  2026-10-26    1277413  stat_fall_captures/adl/Floorsit22_20261026_164346.log
+  2026-10-26    1277413  dataset/non_cluttered/stand_to_sit/Floorsit22_20261026_164346.log
+  2026-10-26    1274298  stat_fall_captures/adl/Floorsit21_20261026_164322.log
+  2026-10-26    1274298  dataset/non_cluttered/stand_to_sit/Floorsit21_20261026_164322.log
+  2026-10-26    1297294  stat_fall_captures/adl/Floorsit20_20261026_164258.log
+  2026-10-26    1297294  dataset/non_cluttered/stand_to_sit/Floorsit20_20261026_164258.log
+  2026-10-26    1290646  stat_fall_captures/adl/Floorsit19_20261026_164232.log
+  2026-10-26    1290646  dataset/non_cluttered/stand_to_sit/Floorsit19_20261026_164232.log
+  2026-10-26    1156241  stat_fall_captures/adl/Floorsit18_20261026_164210.log
+  2026-10-26    1156241  dataset/non_cluttered/stand_to_sit/Floorsit18_20261026_164210.log
+  2026-10-26    1293410  stat_fall_captures/adl/Floorsit17_20261026_164146.log
+  2026-10-26    1293410  dataset/non_cluttered/stand_to_sit/Floorsit17_20261026_164146.log
+  2026-10-26    1286008  stat_fall_captures/adl/Chairsit16_20261026_164051.log
+  2026-10-26    1286008  dataset/non_cluttered/stand_to_sit/Chairsit16_20261026_164051.log
+  2026-10-26    1291612  stat_fall_captures/adl/Chairsit15_20261026_164017.log
+  2026-10-26    1291612  dataset/non_cluttered/stand_to_sit/Chairsit15_20261026_164017.log
+  2026-10-26    1295896  stat_fall_captures/adl/Chairsit14_20261026_163953.log
+  2026-10-26    1295896  dataset/non_cluttered/stand_to_sit/Chairsit14_20261026_163953.log
+  2026-10-26    1306282  stat_fall_captures/adl/Chairsit13_20261026_163925.log
+  2026-10-26    1306282  dataset/non_cluttered/stand_to_sit/Chairsit13_20261026_163925.log
+  2026-10-26    1302191  stat_fall_captures/adl/Chairsit12_20261026_163813.log
+  2026-10-26    1302191  dataset/non_cluttered/stand_to_sit/Chairsit12_20261026_163813.log
+  2026-10-26    1293183  stat_fall_captures/adl/Chairsit11_20261026_163738.log
+  2026-10-26    1293183  dataset/non_cluttered/stand_to_sit/Chairsit11_20261026_163738.log
+  2026-10-26    1292344  stat_fall_captures/adl/Chairsit10_20261026_163703.log
+  2026-10-26    1292344  dataset/non_cluttered/stand_to_sit/Chairsit10_20261026_163703.log
+  2026-10-26    1302623  stat_fall_captures/adl/Chairsit9_20261026_163641.log
+  2026-10-26    1302623  dataset/non_cluttered/stand_to_sit/Chairsit9_20261026_163641.log
+  2026-10-26    1191199  stat_fall_captures/adl/Chairsit8_20261026_163600.log
+  2026-10-26    1191199  dataset/non_cluttered/stand_to_sit/Chairsit8_20261026_163600.log
+  2026-10-26    1278750  stat_fall_captures/adl/Chairsit7_20261026_163529.log
+  2026-10-26    1278750  dataset/non_cluttered/stand_to_sit/Chairsit7_20261026_163529.log
+  2026-10-26    1285884  stat_fall_captures/adl/Chairsit6_20261026_163503.log
+  2026-10-26    1285884  dataset/non_cluttered/stand_to_sit/Chairsit6_20261026_163503.log
+  2026-10-26    1281289  stat_fall_captures/adl/Chairsit5_20261026_163358.log
+  2026-10-26    1281289  dataset/non_cluttered/stand_to_sit/Chairsit5_20261026_163358.log
+  2026-10-26    1278910  stat_fall_captures/adl/Chairsit4_20261026_163334.log
+  2026-10-26    1278910  dataset/non_cluttered/stand_to_sit/Chairsit4_20261026_163334.log
+  2026-10-26    1236877  stat_fall_captures/adl/Chairsit3_20261026_163308.log
+  2026-10-26    1236877  dataset/non_cluttered/stand_to_sit/Chairsit3_20261026_163308.log
+  2026-10-26    1288961  stat_fall_captures/adl/Chairsit2_20261026_163241.log
+  2026-10-26    1288961  dataset/non_cluttered/stand_to_sit/Chairsit2_20261026_163241.log
+  2026-10-26    1272577  stat_fall_captures/adl/Chairsit1_20261026_163127.log
+  2026-10-26    1272577  dataset/non_cluttered/stand_to_sit/Chairsit1_20261026_163127.log
+  2026-10-22    1280128  stat_fall_captures/fall/V3fall36_20261022_172900.log
+  2026-10-22    1280128  dataset/non_cluttered/fall/V3fall36_20261022_172900.log
+  2026-10-22    1280128  captures/V3fall36_20261022_172900.log
+  2026-10-22    1280128  RECORDINGS/LATEST/V3fall36_20261022_172900.log
+  2026-10-22    1276063  stat_fall_captures/fall/V3fall35_20261022_172803.log
+  2026-10-22    1276063  dataset/non_cluttered/fall/V3fall35_20261022_172803.log
+  2026-10-22    1276063  captures/V3fall35_20261022_172803.log
+  2026-10-22    1276063  RECORDINGS/LATEST/V3fall35_20261022_172803.log
+  2026-10-22    1289356  stat_fall_captures/fall/V3fall34_20261022_172736.log
+  2026-10-22    1289356  dataset/non_cluttered/fall/V3fall34_20261022_172736.log
+  2026-10-22    1289356  captures/V3fall34_20261022_172736.log
+  2026-10-22    1289356  RECORDINGS/LATEST/V3fall34_20261022_172736.log
+  2026-10-22    1286027  stat_fall_captures/fall/V3fall33_20261022_172706.log
+  2026-10-22    1286027  dataset/non_cluttered/fall/V3fall33_20261022_172706.log
+  2026-10-22    1286027  captures/V3fall33_20261022_172706.log
+  2026-10-22    1286027  RECORDINGS/LATEST/V3fall33_20261022_172706.log
+  2026-10-22    1309941  stat_fall_captures/fall/V3fall32_20261022_172639.log
+  2026-10-22    1309941  dataset/non_cluttered/fall/V3fall32_20261022_172639.log
+  2026-10-22    1309941  captures/V3fall32_20261022_172639.log
+  2026-10-22    1309941  RECORDINGS/LATEST/V3fall32_20261022_172639.log
+  2026-10-22    1286920  stat_fall_captures/fall/V3fall31_20261022_172614.log
+  2026-10-22    1286920  dataset/non_cluttered/fall/V3fall31_20261022_172614.log
+  2026-10-22    1286920  captures/V3fall31_20261022_172614.log
+  2026-10-22    1286920  RECORDINGS/LATEST/V3fall31_20261022_172614.log
+  2026-10-22    1291312  stat_fall_captures/fall/V3fall30_20261022_172549.log
+  2026-10-22    1291312  dataset/non_cluttered/fall/V3fall30_20261022_172549.log
+  2026-10-22    1291312  captures/V3fall30_20261022_172549.log
+  2026-10-22    1291312  RECORDINGS/LATEST/V3fall30_20261022_172549.log
+  2026-10-22    1293155  stat_fall_captures/fall/V3fall29_20261022_172500.log
+  2026-10-22    1293155  dataset/non_cluttered/fall/V3fall29_20261022_172500.log
+  2026-10-22    1293155  captures/V3fall29_20261022_172500.log
+  2026-10-22    1293155  RECORDINGS/LATEST/V3fall29_20261022_172500.log
+  2026-10-22    1307651  stat_fall_captures/fall/V3fall28_20261022_172436.log
+  2026-10-22    1307651  dataset/non_cluttered/fall/V3fall28_20261022_172436.log
+  2026-10-22    1307651  captures/V3fall28_20261022_172436.log
+  2026-10-22    1307651  RECORDINGS/LATEST/V3fall28_20261022_172436.log
+  2026-10-22    1274959  stat_fall_captures/fall/V3fall27_20261022_172412.log
+  2026-10-22    1274959  dataset/non_cluttered/fall/V3fall27_20261022_172412.log
+  2026-10-22    1274959  captures/V3fall27_20261022_172412.log
+  2026-10-22    1274959  RECORDINGS/LATEST/V3fall27_20261022_172412.log
+  2026-10-22    1295481  stat_fall_captures/fall/V3fall26_20261022_172343.log
+  2026-10-22    1295481  dataset/non_cluttered/fall/V3fall26_20261022_172343.log
+  2026-10-22    1295481  captures/V3fall26_20261022_172343.log
+  2026-10-22    1295481  RECORDINGS/LATEST/V3fall26_20261022_172343.log
+  2026-10-22    1281666  stat_fall_captures/fall/V3fall25_20261022_172311.log
+  2026-10-22    1281666  dataset/non_cluttered/fall/V3fall25_20261022_172311.log
+  2026-10-22    1281666  captures/V3fall25_20261022_172311.log
+  2026-10-22    1281666  RECORDINGS/LATEST/V3fall25_20261022_172311.log
+  2026-10-22    1277132  stat_fall_captures/fall/V3fall24_20261022_172228.log
+  2026-10-22    1277132  dataset/non_cluttered/fall/V3fall24_20261022_172228.log
+  2026-10-22    1277132  captures/V3fall24_20261022_172228.log
+  2026-10-22    1277132  RECORDINGS/LATEST/V3fall24_20261022_172228.log
+  2026-10-22    1284400  stat_fall_captures/fall/V3fall23_20261022_172156.log
+  2026-10-22    1284400  dataset/non_cluttered/fall/V3fall23_20261022_172156.log
+  2026-10-22    1284400  captures/V3fall23_20261022_172156.log
+  2026-10-22    1284400  RECORDINGS/LATEST/V3fall23_20261022_172156.log
+  2026-10-22    1281626  stat_fall_captures/fall/V3fall22_20261022_172133.log
+  2026-10-22    1281626  dataset/non_cluttered/fall/V3fall22_20261022_172133.log
+  2026-10-22    1281626  captures/V3fall22_20261022_172133.log
+  2026-10-22    1281626  RECORDINGS/LATEST/V3fall22_20261022_172133.log
+  2026-10-22    1292017  stat_fall_captures/fall/V3fall21_20261022_172102.log
+  2026-10-22    1292017  dataset/non_cluttered/fall/V3fall21_20261022_172102.log
+  2026-10-22    1292017  captures/V3fall21_20261022_172102.log
+  2026-10-22    1292017  RECORDINGS/LATEST/V3fall21_20261022_172102.log
+  2026-10-22    1275976  stat_fall_captures/fall/V3fall20_20261022_172024.log
+  2026-10-22    1275976  dataset/non_cluttered/fall/V3fall20_20261022_172024.log
+  2026-10-22    1275976  captures/V3fall20_20261022_172024.log
+  2026-10-22    1275976  RECORDINGS/LATEST/V3fall20_20261022_172024.log
+  2026-10-22    1272752  stat_fall_captures/fall/V3fall19_20261022_171946.log
+  2026-10-22    1272752  dataset/non_cluttered/fall/V3fall19_20261022_171946.log
+  2026-10-22    1272752  captures/V3fall19_20261022_171946.log
+  2026-10-22    1272752  RECORDINGS/LATEST/V3fall19_20261022_171946.log
+  2026-10-22    1277567  stat_fall_captures/fall/V3fall18_20261022_171922.log
+  2026-10-22    1277567  dataset/non_cluttered/fall/V3fall18_20261022_171922.log
+  2026-10-22    1277567  captures/V3fall18_20261022_171922.log
+  2026-10-22    1277567  RECORDINGS/LATEST/V3fall18_20261022_171922.log
+  2026-10-22    1272610  stat_fall_captures/fall/V3fall17_20261022_171823.log
+  2026-10-22    1272610  dataset/non_cluttered/fall/V3fall17_20261022_171823.log
+  2026-10-22    1272610  captures/V3fall17_20261022_171823.log
+  2026-10-22    1272610  RECORDINGS/LATEST/V3fall17_20261022_171823.log
+  2026-10-22    1281674  stat_fall_captures/fall/V3fall16_20261022_171756.log
+  2026-10-22    1281674  dataset/non_cluttered/fall/V3fall16_20261022_171756.log
+  2026-10-22    1281674  captures/V3fall16_20261022_171756.log
+  2026-10-22    1281674  RECORDINGS/LATEST/V3fall16_20261022_171756.log
+  2026-10-22    1285998  stat_fall_captures/fall/V3fall15_20261022_171730.log
+  2026-10-22    1285998  dataset/non_cluttered/fall/V3fall15_20261022_171730.log
+  2026-10-22    1285998  captures/V3fall15_20261022_171730.log
+  2026-10-22    1285998  RECORDINGS/LATEST/V3fall15_20261022_171730.log
+  2026-10-22    1288268  stat_fall_captures/fall/V3fall14_20261022_171658.log
+  2026-10-22    1288268  dataset/non_cluttered/fall/V3fall14_20261022_171658.log
+  2026-10-22    1288268  captures/V3fall14_20261022_171658.log
+  2026-10-22    1288268  RECORDINGS/LATEST/V3fall14_20261022_171658.log
+  2026-10-22    1283342  stat_fall_captures/fall/V3fall13_20261022_171623.log
+  2026-10-22    1283342  dataset/non_cluttered/fall/V3fall13_20261022_171623.log
+  2026-10-22    1283342  captures/V3fall13_20261022_171623.log
+  2026-10-22    1283342  RECORDINGS/LATEST/V3fall13_20261022_171623.log
+  2026-10-22    1265464  stat_fall_captures/fall/V3fall12_20261022_171201.log
+  2026-10-22    1265464  dataset/non_cluttered/fall/V3fall12_20261022_171201.log
+  2026-10-22    1265464  captures/V3fall12_20261022_171201.log
+  2026-10-22    1265464  RECORDINGS/LATEST/V3fall12_20261022_171201.log
+  2026-10-22    1273634  stat_fall_captures/fall/V3fall11_20261022_171126.log
+  2026-10-22    1273634  dataset/non_cluttered/fall/V3fall11_20261022_171126.log
+  2026-10-22    1273634  captures/V3fall11_20261022_171126.log
+  2026-10-22    1273634  RECORDINGS/LATEST/V3fall11_20261022_171126.log
+  2026-10-22    1265353  stat_fall_captures/fall/V3fall10_20261022_171033.log
+  2026-10-22    1265353  dataset/non_cluttered/fall/V3fall10_20261022_171033.log
+  2026-10-22    1265353  captures/V3fall10_20261022_171033.log
+  2026-10-22    1265353  RECORDINGS/LATEST/V3fall10_20261022_171033.log
+  2026-10-22    1260591  stat_fall_captures/fall/V3fall9_20261022_170824.log
+  2026-10-22    1260591  dataset/non_cluttered/fall/V3fall9_20261022_170824.log
+  2026-10-22    1260591  captures/V3fall9_20261022_170824.log
+  2026-10-22    1260591  RECORDINGS/LATEST/V3fall9_20261022_170824.log
+  2026-10-22    1279583  stat_fall_captures/fall/V3fall8_20261022_170753.log
+  2026-10-22    1279583  dataset/non_cluttered/fall/V3fall8_20261022_170753.log
+  2026-10-22    1279583  captures/V3fall8_20261022_170753.log
+  2026-10-22    1279583  RECORDINGS/LATEST/V3fall8_20261022_170753.log
+  2026-10-22    1269770  stat_fall_captures/fall/V3fall7_20261022_170648.log
+  2026-10-22    1269770  dataset/non_cluttered/fall/V3fall7_20261022_170648.log
+  2026-10-22    1269770  captures/V3fall7_20261022_170648.log
+  2026-10-22    1269770  RECORDINGS/LATEST/V3fall7_20261022_170648.log
+  2026-10-22    1271149  stat_fall_captures/fall/V3fall6_20261022_170625.log
+  2026-10-22    1271149  dataset/non_cluttered/fall/V3fall6_20261022_170625.log
+  2026-10-22    1271149  captures/V3fall6_20261022_170625.log
+  2026-10-22    1271149  RECORDINGS/LATEST/V3fall6_20261022_170625.log
+  2026-10-22    1264456  stat_fall_captures/fall/V3fall5_20261022_170548.log
+  2026-10-22    1264456  dataset/non_cluttered/fall/V3fall5_20261022_170548.log
+  2026-10-22    1264456  captures/V3fall5_20261022_170548.log
+  2026-10-22    1264456  RECORDINGS/LATEST/V3fall5_20261022_170548.log
+  2026-10-22    1294447  stat_fall_captures/fall/V3fall4_20261022_170523.log
+  2026-10-22    1294447  dataset/non_cluttered/fall/V3fall4_20261022_170523.log
+  2026-10-22    1294447  captures/V3fall4_20261022_170523.log
+  2026-10-22    1294447  RECORDINGS/LATEST/V3fall4_20261022_170523.log
+  2026-10-22    1290719  stat_fall_captures/fall/V3fall3_20261022_170500.log
+  2026-10-22    1290719  dataset/non_cluttered/fall/V3fall3_20261022_170500.log
+  2026-10-22    1290719  captures/V3fall3_20261022_170500.log
+  2026-10-22    1290719  RECORDINGS/LATEST/V3fall3_20261022_170500.log
+  2026-10-22    1282516  stat_fall_captures/fall/V3fall2_20261022_170432.log
+  2026-10-22    1282516  dataset/non_cluttered/fall/V3fall2_20261022_170432.log
+  2026-10-22    1282516  captures/V3fall2_20261022_170432.log
+  2026-10-22    1282516  RECORDINGS/LATEST/V3fall2_20261022_170432.log
+  2026-10-22    1292739  stat_fall_captures/fall/V3fall1_20261022_170332.log
+  2026-10-22    1292739  dataset/non_cluttered/fall/V3fall1_20261022_170332.log
+  2026-10-22    1292739  captures/V3fall1_20261022_170332.log
+  2026-10-22    1292739  RECORDINGS/LATEST/V3fall1_20261022_170332.log
+  2026-10-21    1418427  RECORDINGS/OLD2/V2fall16_20261021_172648.log
+  2026-10-21        337  RECORDINGS/OLD2/settings.json
+  2026-10-21    1454141  RECORDINGS/OLD2/V2fall15_20261021_172622.log
+  2026-10-21    1396426  RECORDINGS/OLD2/V2fall14_20261021_172544.log
+  2026-10-21    1440521  RECORDINGS/OLD2/V2fall13_20261021_172516.log
+  2026-10-21    1400734  RECORDINGS/OLD2/V2fall12_20261021_172427.log
+  2026-10-21    1451659  RECORDINGS/OLD2/V2fall11_20261021_172358.log
+  2026-10-21    1443705  RECORDINGS/OLD2/V2fall10_20261021_172335.log
+  2026-10-21    1351690  RECORDINGS/OLD2/V2fall9_20261021_172259.log
+  2026-10-21    1440244  RECORDINGS/OLD2/V2fall8_20261021_172227.log
+  2026-10-21    1413937  RECORDINGS/OLD2/V2fall7_20261021_172159.log
+  2026-10-21    1445865  RECORDINGS/OLD2/V2fall6_20261021_172129.log
+  2026-10-21    1442509  RECORDINGS/OLD2/V2fall5_20261021_172043.log
+  2026-10-21    1422844  RECORDINGS/OLD2/V2fall4_20261021_172005.log
+  2026-10-21    1430319  RECORDINGS/OLD2/V2fall3_20261021_171927.log
+  2026-10-21    1450031  RECORDINGS/OLD2/V2fall2_20261021_171901.log
+  2026-10-21    1447665  RECORDINGS/OLD2/V2fall1_20261021_171826.log
+  2026-10-18         26  captures/.baseline
+  2026-10-14    1384301  stat_fall_captures/fall_legacy/Fall 8_20261013_180631.log
+  2026-10-14    1381513  stat_fall_captures/fall_legacy/Fall 9_20261013_180654.log
+  2026-10-14    1381906  stat_fall_captures/fall_legacy/Fall 7_20261013_180328.log
+  2026-10-14    1378103  stat_fall_captures/fall_legacy/Fall 6_20261013_180302.log
+  2026-10-14    1377012  stat_fall_captures/fall_legacy/Fall 5_20261013_180236.log
+  2026-10-14    1384622  stat_fall_captures/fall_legacy/Fall 3_20261013_180129.log
+  2026-10-14    1380748  stat_fall_captures/fall_legacy/Fall 30_20261013_183621.log
+  2026-10-14    1376319  stat_fall_captures/fall_legacy/Fall 4_20261013_180206.log
+  2026-10-14    1383913  stat_fall_captures/fall_legacy/Fall 27_20261013_182956.log
+  2026-10-14    1383747  stat_fall_captures/fall_legacy/Fall 28_20261013_183448.log
+  2026-10-14    1378843  stat_fall_captures/fall_legacy/Fall 29_20261013_183550.log
+  2026-10-14    1384152  stat_fall_captures/fall_legacy/Fall 25_20261013_182731.log
+  2026-10-14    1383913  stat_fall_captures/fall_legacy/Fall 26_20261013_182756.log
+  2026-10-14    1381364  stat_fall_captures/fall_legacy/Fall 23_20261013_182630.log
+  2026-10-14    1380520  stat_fall_captures/fall_legacy/Fall 24_20261013_182655.log
+  2026-10-14    1343046  stat_fall_captures/fall_legacy/Fall 22_20261013_182558.log
+  2026-10-14    1383139  stat_fall_captures/fall_legacy/Fall 2_20261013_180049.log
+  2026-10-14    1314254  stat_fall_captures/fall_legacy/Fall 21_20261013_182506.log
+  2026-10-14    1384763  stat_fall_captures/fall_legacy/Fall 19_20261013_182418.log
+  2026-10-14    1384577  stat_fall_captures/fall_legacy/Fall 20_20261013_182442.log
+  2026-10-14    1383395  stat_fall_captures/fall_legacy/Fall 18_20261013_182333.log
+  2026-10-14    1385295  stat_fall_captures/fall_legacy/Fall 15_20261013_181031.log
+  2026-10-14    1383705  stat_fall_captures/fall_legacy/Fall 16_20261013_182237.log
+  2026-10-14    1371844  stat_fall_captures/fall_legacy/Fall 17_20261013_182306.log
+  2026-10-14    1382898  stat_fall_captures/fall_legacy/Fall 14_20261013_181005.log
+  2026-10-14    1381146  stat_fall_captures/fall_legacy/Fall 12_20261013_180910.log
+  2026-10-14    1370116  stat_fall_captures/fall_legacy/Fall 13_20261013_180939.log
+  2026-10-14    1384177  stat_fall_captures/fall_legacy/Fall 1_20261013_180020.log
+  2026-10-14    1382792  stat_fall_captures/fall_legacy/Fall 10_20261013_180718.log
+  2026-10-14    1378981  stat_fall_captures/fall_legacy/Fall 11_20261013_180743.log
+  2026-10-13    1380750  RECORDINGS/OLD1/Fall 30_20261013_183621.log
+  2026-10-13        311  RECORDINGS/OLD1/settings.json
+  2026-10-13    1378845  RECORDINGS/OLD1/Fall 29_20261013_183550.log
+  2026-10-13    1383749  RECORDINGS/OLD1/Fall 28_20261013_183448.log
+  2026-10-13    1383915  RECORDINGS/OLD1/Fall 27_20261013_182956.log
+  2026-10-13    1383915  RECORDINGS/OLD1/Fall 26_20261013_182756.log
+  2026-10-13    1384154  RECORDINGS/OLD1/Fall 25_20261013_182731.log
+  2026-10-13    1380522  RECORDINGS/OLD1/Fall 24_20261013_182655.log
+  2026-10-13    1381366  RECORDINGS/OLD1/Fall 23_20261013_182630.log
+  2026-10-13    1343048  RECORDINGS/OLD1/Fall 22_20261013_182558.log
+  2026-10-13    1314256  RECORDINGS/OLD1/Fall 21_20261013_182506.log
+  2026-10-13    1384579  RECORDINGS/OLD1/Fall 20_20261013_182442.log
+  2026-10-13    1384765  RECORDINGS/OLD1/Fall 19_20261013_182418.log
+  2026-10-13    1383397  RECORDINGS/OLD1/Fall 18_20261013_182333.log
+  2026-10-13    1371846  RECORDINGS/OLD1/Fall 17_20261013_182306.log
+  2026-10-13    1383707  RECORDINGS/OLD1/Fall 16_20261013_182237.log
+  2026-10-13    1385297  RECORDINGS/OLD1/Fall 15_20261013_181031.log
+  2026-10-13    1382900  RECORDINGS/OLD1/Fall 14_20261013_181005.log
+  2026-10-13    1370118  RECORDINGS/OLD1/Fall 13_20261013_180939.log
+  2026-10-13    1381148  RECORDINGS/OLD1/Fall 12_20261013_180910.log
+  2026-10-13    1378983  RECORDINGS/OLD1/Fall 11_20261013_180743.log
+  2026-10-13    1382794  RECORDINGS/OLD1/Fall 10_20261013_180718.log
+  2026-10-13    1381515  RECORDINGS/OLD1/Fall 9_20261013_180654.log
+  2026-10-13    1384303  RECORDINGS/OLD1/Fall 8_20261013_180631.log
+  2026-10-13    1381908  RECORDINGS/OLD1/Fall 7_20261013_180328.log
+  2026-10-13    1378105  RECORDINGS/OLD1/Fall 6_20261013_180302.log
+  2026-10-13    1377014  RECORDINGS/OLD1/Fall 5_20261013_180236.log
+  2026-10-13    1376321  RECORDINGS/OLD1/Fall 4_20261013_180206.log
+  2026-10-13    1384624  RECORDINGS/OLD1/Fall 3_20261013_180129.log
+  2026-10-13    1383141  RECORDINGS/OLD1/Fall 2_20261013_180049.log
+  2026-10-13    1384179  RECORDINGS/OLD1/Fall 1_20261013_180020.log

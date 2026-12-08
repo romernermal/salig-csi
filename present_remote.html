@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Slide Remote — WiFi CSI</title>
+<style>
+  :root { --bg:#171722; --card:#222233; --accent:#4d6bfe; --muted:#a4a9c5;
+          --ok:#9ae6a3; --bad:#ffb4ab; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; overflow:hidden; background:var(--bg); color:#fff;
+              font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; gap:12px;
+         padding:calc(12px + env(safe-area-inset-top)) 14px
+                 calc(12px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; gap:10px;
+           font:700 12px/1 ui-monospace,monospace; letter-spacing:.16em;
+           color:var(--muted); text-transform:uppercase; }
+  header .sp { flex:1; }
+  #status { color:var(--ok); }
+  #status.bad { color:var(--bad); }
+  #close { display:none; width:44px; height:44px; border-radius:50%;
+           border:1px solid rgba(255,255,255,.14); background:#222233;
+           color:#fff; font:400 20px/1 system-ui; }
+  body.embed #close { display:block; }
+  main { flex:1; display:grid; grid-template-rows:1fr 1fr; gap:12px; min-height:0; }
+  main button { border:1px solid rgba(255,255,255,.14); border-radius:24px;
+                background:var(--card); color:#fff;
+                font:600 clamp(34px,11vw,72px)/1 system-ui;
+                display:flex; flex-direction:column; align-items:center;
+                justify-content:center; gap:10px; touch-action:manipulation; }
+  main button small { font:600 11px/1.2 ui-monospace,monospace;
+                      letter-spacing:.14em; color:var(--muted);
+                      text-transform:uppercase; }
+  main button:active { transform:scale(.985); border-color:var(--accent); }
+  #next { background:linear-gradient(180deg,#2a3160,#1e2340); }
+  footer { text-align:center; font:500 11.5px/1.4 ui-monospace,monospace;
+           color:var(--muted); }
+  footer b { color:#cdd6ff; font-weight:600; }
+  body.embed footer { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <span>CSI Slides</span><span class="sp"></span>
+  <span id="status">ready</span>
+  <button id="close" type="button" aria-label="Close slide remote">✕</button>
+</header>
+<main>
+  <button id="prev" type="button">‹<small>Volume down</small></button>
+  <button id="next" type="button">›<small>Volume up</small></button>
+</main>
+<footer>Hardware volume keys work in the <b>CSI Fall Alert</b> app.</footer>
+<script>
+(function () {
+  var EMBED = new URLSearchParams(location.search).get("embed") === "1";
+  if (EMBED) document.body.classList.add("embed");
+  var status = document.getElementById("status");
+  var timer = 0;
+
+  function nav(dir) {
+    if (dir !== "next" && dir !== "prev") return;
+    clearTimeout(timer);
+    status.textContent = dir === "next" ? "next" : "prev";
+    status.className = "";
+    fetch(location.origin + "/api/present/nav", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({dir: dir})
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      status.textContent = "sent";
+    }).catch(function () {
+      status.textContent = "offline";
+      status.className = "bad";
+    });
+    timer = setTimeout(function () {
+      if (status.textContent !== "offline") status.textContent = "ready";
+    }, 900);
+  }
+
+  // Native volume keys call this from MainActivity.
+  window.csiRemote = nav;
+  window.addEventListener("message", function (e) {
+    if (e.data && (e.data.csiRemote === "next" || e.data.csiRemote === "prev")) {
+      nav(e.data.csiRemote);
+    }
+  });
+  document.getElementById("next").onclick = function () { nav("next"); };
+  document.getElementById("prev").onclick = function () { nav("prev"); };
+  document.getElementById("close").onclick = function () {
+    parent.postMessage({csiRemoteClose: true}, "*");
+  };
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "PageDown" ||
+        e.key === "AudioVolumeUp" || e.key === "VolumeUp") {
+      e.preventDefault(); nav("next");
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp" ||
+               e.key === "AudioVolumeDown" || e.key === "VolumeDown") {
+      e.preventDefault(); nav("prev");
+    }
+  });
+
+  if (window.parent !== window) {
+    try { window.parent.postMessage({csiRemoteReady: true}, "*"); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>CSI Viewer</title>
+<style>
+:root{color-scheme:dark}
+:root,[data-theme="dark"]{--bg:#0e1015;--card:#171a21;--fg:#e8eaed;--btn:#252a34;--btnfg:#e8eaed;--brd:#2a303c;--muted:#98a2b3;--sel:#22314a;--inp:#0e1015;--shade:rgba(0,0,0,.55)}
+[data-theme="light"]{color-scheme:light;--bg:#f3f5f9;--card:#fff;--fg:#111827;--btn:#e8ecf2;--btnfg:#111827;--brd:#dfe3ea;--muted:#5b6472;--sel:#e3edff;--inp:#fff;--shade:rgba(255,255,255,.65)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:12px;max-width:1320px;margin:0 auto;padding:12px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:14px;padding:12px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 30px -24px rgba(0,0,0,.6)}
+h1{font-size:18px;margin:2px 0 10px;font-weight:650}
+h2{font-size:11px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font-size:14px;border:0;border-radius:10px;padding:9px 12px;background:var(--btn);color:var(--btnfg);
+  cursor:pointer;transition:filter .15s,background .15s}
+button:hover{filter:brightness(1.15)}
+button:active{transform:scale(.98)}
+button.primary{background:#0a84ff;color:#fff}
+button.ghost{background:transparent;border:1px solid var(--brd)}
+select{font-size:14px;border-radius:10px;border:1px solid var(--brd);background:var(--inp);color:var(--fg);padding:8px;max-width:100%}
+canvas{width:100%;background:#000;border-radius:10px;display:block;cursor:crosshair;touch-action:none}
+[data-theme="light"] canvas{background:#fff}
+.chk{display:inline-flex;gap:5px;align-items:center;font-size:13px;background:var(--btn);color:var(--btnfg);border-radius:8px;padding:6px 9px;margin:2px;user-select:none}
+.chk input{width:15px;height:15px;accent-color:#0a84ff}
+.small{font-size:13px;color:var(--muted)}
+#hover{font-size:13px;color:var(--muted);min-height:20px;margin-top:6px;font-variant-numeric:tabular-nums}
+.item{padding:7px 6px;border-top:1px solid var(--brd);font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px}
+.item:hover{background:var(--sel)}
+.item.sel{background:var(--sel)}
+.star{color:gold}
+a{color:#7dd3fc}
+#chartCard{position:relative}
+.spin{position:absolute;inset:0;display:none;place-items:center;z-index:5;border-radius:14px;background:var(--shade)}
+.spin.on{display:grid}
+.spin::after{content:"";width:36px;height:36px;border-radius:50%;border:3px solid var(--brd);border-top-color:#0a84ff;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#summary{font-variant-numeric:tabular-nums}
+#playBar{background:var(--btn);border:1px solid var(--brd);border-radius:10px;padding:8px;margin-bottom:8px;
+  transition:background .2s,border-color .2s}
+#playBar.markOn{background:#123d24;border-color:#2ea043}
+[data-theme="light"] #playBar.markOn{background:#d8f3de;border-color:#1a7f37}
+#playBar input[type="range"]{flex:1;min-width:140px;accent-color:#0a84ff;height:22px}
+#playBar.flash{animation:flash .6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(46,160,67,.9)}100%{box-shadow:0 0 0 22px rgba(46,160,67,0)}}
+#frameInfo{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="layout">
+<div>
+  <h1>📊 CSI Viewer <span class="small" id="summary"></span></h1>
+  <div class="card">
+    <div class="row">
+      <select id="fileSel" style="flex:2"></select>
+      <select id="vsSel" style="flex:2"></select>
+      <button id="btnX" class="ghost">X: sec</button>
+      <button id="mBoth" class="primary">Both</button><button id="mTop" class="ghost">Windowed</button><button id="mBot" class="ghost">Packet</button>
+      <button id="btnTheme" class="ghost">☀ Light</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnPrev" class="ghost">◀ Prev</button>
+      <button id="btnNext" class="ghost">Next ▶</button>
+      <button id="btnZoom" class="ghost">Zoom to Mark</button>
+      <button id="btnFull" class="ghost">Full view</button>
+      <button id="btnWf" class="primary">Waterfall</button>
+      <button id="btnPng" class="primary">Download PNG</button>
+    </div>
+    <div style="margin-top:8px" id="topToggles">
+      <span class="small">Windowed:</span>
+      <label class="chk"><input type="checkbox" id="sMean" checked>mean</label>
+      <label class="chk"><input type="checkbox" id="sMax" checked>max</label>
+      <label class="chk"><input type="checkbox" id="sFast" checked>fast</label>
+      <label class="chk"><input type="checkbox" id="sAmp" checked>amp</label>
+      <label class="chk"><input type="checkbox" id="sThr" checked>thr</label>
+      <label class="chk"><input type="checkbox" id="sBase" checked>base</label>
+    </div>
+    <div>
+      <span class="small">Packet:</span>
+      <label class="chk"><input type="checkbox" id="sDelta" checked>delta</label>
+      <label class="chk"><input type="checkbox" id="sMed" checked>median</label>
+      <label class="chk"><input type="checkbox" id="sMarks" checked>mark spans</label>
+    </div>
+    <div class="small" style="margin-top:6px">drag=pan · wheel=X zoom · shift+wheel=Y zoom · ctrl+wheel=both · double-click=reset</div>
+  </div>
+  <div class="card" id="chartCard">
+    <div class="spin" id="spin"></div>
+    <div class="row" id="playBar">
+      <button id="btnPlay" class="primary">▶ Play</button>
+      <input id="tl" type="range" min="0" max="0" value="0" step="1" aria-label="Timeline">
+      <select id="speedSel" title="Playback speed">
+        <option value="1">1x</option><option value="5">5x</option>
+        <option value="10">10x</option><option value="20">20x</option>
+      </select>
+      <span id="frameInfo" class="small">—</span>
+    </div>
+    <canvas id="topCv" width="1100" height="360"></canvas>
+    <div class="row" id="pngTopRow" style="margin-top:6px"><button id="btnPngTop" class="ghost">Save windowed PNG</button></div>
+    <div style="height:8px"></div>
+    <canvas id="botCv" width="1100" height="240"></canvas>
+    <div class="row" id="pngBotRow" style="margin-top:6px"><button id="btnPngBot" class="ghost">Save packet PNG</button></div>
+    <div id="wfWrap">
+      <div style="height:8px"></div>
+      <canvas id="wfCv" width="1100" height="260"></canvas>
+      <div class="row" id="pngWfRow" style="margin-top:6px"><button id="btnPngWf" class="ghost">Save waterfall PNG</button></div>
+    </div>
+    <div id="hover"></div>
+  </div>
+  <div class="small" id="msg"></div>
+</div>
+<div>
+  <div class="card">
+    <h2>Library (click loads)</h2>
+    <div id="libList"></div>
+  </div>
+  <div class="card">
+    <h2>Marks (click=select, double-click=zoom)</h2>
+    <div class="row" id="labelToggles"></div>
+    <div id="markList"></div>
+  </div>
+  <div class="card">
+    <h2>Note</h2>
+    <div class="small" id="noteBox">—</div>
+  </div>
+</div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+async function api(p){
+  const r=await fetch(p,{cache:"no-store"});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+  return j;
+}
+function toast(m){$("msg").textContent=m;}
+function spinner(on){$("spin").classList.toggle("on",on);}
+
+let V=null;            // /api/view response (series normalised below)
+let useSec=true;
+let mode="both";       // both | top | bot
+let xlim=null;         // [a,b] in current x-domain, null = full
+let topYmax=null,botYmax=null;  // y-zoom overrides, null = auto
+let topMx=1,botMx=1;   // last autoscale max per panel (zoom anchor)
+let spanIdx=-1;        // selected span index into file.spans
+let dragging=null;
+const showLabel=new Set();  // mark labels currently drawn
+
+// Playback: cur is a packet index, not a chart x value, so it survives
+// the sec/pkt axis toggle. 1x = 100 frames/s (the capture rate).
+let cur=0,playing=false,speed=1,acc=0,lastT=0,rafId=0;
+let wfOn=true,wfLast=null,markOn=null;
+const FRAME_HZ=100,WF_DEPTH=100;
+
+const SERIES=["mean","max","fast","amp","delta"];
+
+// Payload ints are value*scale; x lives in file.t (ms), series carry
+// packet indices so zoom/decimation can never desync the two.
+function prep(f){
+  const S=1/(f.scale||1000);
+  f.t=Float64Array.from(f.t,v=>v*S);
+  if(!f.t.length)f.t=Float64Array.from({length:f.packets},(_,i)=>i);
+  if(f.wf){  // 8-bit dB rows, one per packet, base64 in the payload
+    f.wf.cols=f.wf.sub.length;
+    f.wf.q=Uint8Array.from(atob(f.wf.rows),ch=>ch.charCodeAt(0));
+  }
+  for(const g of [f.win,f.pkt]){
+    if(!g)continue;
+    let n=0;
+    for(const k of SERIES)if(g[k])n=Math.max(n,g[k].length);
+    g.i=g.i?Int32Array.from(g.i):Uint32Array.from({length:n},(_,k)=>g.first+k);
+    g.xs=Float64Array.from(g.i,k=>f.t[k]);
+    g.xp=g.i;
+    for(const k of SERIES){
+      if(!g[k])continue;
+      g[k]=Float64Array.from(g[k],v=>v*S);
+      if(g[k].length!==g.i.length)
+        console.warn("csi: "+k+" has "+g[k].length+" pts for "+g.i.length+" indices");
+    }
+  }
+}
+
+function pal(){
+  // chart palette follows the theme (read live so toggling redraws cleanly)
+  if(document.documentElement.dataset.theme==="light")return{
+    bg:"#fff",grid:"#e3e6ec",txt:"#5b6472",leg:"#333",base:"#777",
+    mean:"#0a68d6",max:"#c25e00",fast:"#8e44ad",amp:"#1a7f37",
+    bars:"rgba(10,104,214,.75)",vsMean:"#0a84ff",vsBar:"rgba(194,94,0,.55)"};
+  return{
+    bg:"#000",grid:"#21242b",txt:"#8b95a5",leg:"#d0d6e0",base:"#888",
+    mean:"#4da3ff",max:"orange",fast:"#c678dd",amp:"#3fb950",
+    bars:"rgba(77,163,255,.8)",vsMean:"#7dd3fc",vsBar:"rgba(255,180,84,.55)"};
+}
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  $("btnTheme").textContent=(t==="light")?"🌙 Dark":"☀ Light";
+  try{localStorage.setItem("csi_viewer_theme",t);}catch(e){}
+  draw();
+}
+$("btnTheme").onclick=()=>setTheme(document.documentElement.dataset.theme==="light"?"dark":"light");
+function setMode(m){
+  mode=m;
+  for(const[k,id]of[["both","mBoth"],["top","mTop"],["bot","mBot"]]){
+    $(id).className=(k===m)?"primary":"ghost";
+  }
+  // solo panel takes the combined space (360+240=600)
+  $("topCv").height=(m==="top")?600:360;
+  $("botCv").height=(m==="bot")?600:240;
+  const showTop=m!=="bot",showBot=m!=="top";
+  $("topCv").style.display=showTop?"block":"none";
+  $("botCv").style.display=showBot?"block":"none";
+  $("pngTopRow").style.display=showTop?"flex":"none";
+  $("pngBotRow").style.display=showBot?"flex":"none";
+  draw();
+}
+$("mBoth").onclick=()=>setMode("both");
+$("mTop").onclick=()=>setMode("top");
+$("mBot").onclick=()=>setMode("bot");
+
+const show={};
+for(const k of["Mean","Max","Fast","Amp","Thr","Base","Delta","Med","Marks"])
+  show[k.toLowerCase()]=$("s"+k).checked;
+for(const k of["Mean","Max","Fast","Amp","Thr","Base","Delta","Med","Marks"])
+  $("s"+k).onchange=e=>{show[k.toLowerCase()]=e.target.checked;draw();};
+
+const xOf=g=>useSec?g.xs:g.xp;
+function pktX(file,pkt){
+  pkt=Math.min(Math.max(pkt,0),file.packets-1);
+  return (useSec&&file.has_t)?file.t[pkt]:pkt;
+}
+function secAt(pkt){
+  // always seconds, whatever the X axis shows; frame index when no stamps
+  const f=V.file,p=Math.min(Math.max(pkt,0),f.packets-1);
+  return (f.has_t&&f.t.length)?f.t[p]:p/FRAME_HZ;
+}
+function fullRange(){
+  const x=xOf(V.file.win);
+  return x.length?[x[0],x[x.length-1]]:[0,1];
+}
+function idxRange(x,cap){
+  // visible index range of an x-position array (monotonic). cap clips the
+  // right edge to the playback head; without it, keep one point of slack
+  // so a zoomed line still reaches the panel edge.
+  const [a,b]=xlim||[x[0],x[x.length-1]];
+  let i0=0,i1=x.length-1;
+  while(i0<x.length-1&&x[i0]<a)i0++;
+  while(i1>0&&x[i1]>b)i1--;
+  if(cap!=null){while(i1>0&&x[i1]>cap)i1--;}
+  else i1=Math.min(x.length-1,i1+1);
+  return [Math.max(0,i0-1),i1];
+}
+function visMax(series,x){
+  const [i0,i1]=idxRange(x);
+  let m=1e-9;
+  for(let i=i0;i<=i1;i++)if(series[i]>m)m=series[i];
+  return m;
+}
+
+function drawPanel(cv,cfg){
+  // cfg: {series:[{y,x,col,dash,w}],bars:{y,x,col}|null,hlines:[{v,col,dash}],
+  //       spans:[[x0,x1]],rseries:{y,x}|null,legend:[...],cap,play}
+  const c=cv.getContext("2d"),W=cv.width,H=cv.height,P=pal();
+  const cap=cfg.cap,play=cfg.play;
+  c.fillStyle=P.bg;c.fillRect(0,0,W,H);
+  const L=56,R=54,T=26,B=30;
+  const [xa,xb]=xlim||fullRange();
+  const X=x=>(L+(x-xa)*(W-L-R)/Math.max(1e-9,xb-xa));
+  let auto=1e-9;
+  for(const s of cfg.series){const m=visMax(s.y,s.x);if(m>auto)auto=m;}
+  for(const h of cfg.hlines||[])if(h.v>auto)auto=h.v*1.15;
+  if(cfg.bars){const m=visMax(cfg.bars.y,cfg.bars.x);if(m>auto)auto=m;}
+  const mx=cfg.ymax||auto;
+  // amp lives on its own right-axis scale: stretch it by the same ratio
+  // so Y-zoom compresses the whole panel uniformly, not just the left.
+  let amAll=1e-9;
+  if(cfg.rseries)for(const v of cfg.rseries.y)if(v>amAll)amAll=v;
+  const amEff=(cfg.ymax&&auto>1e-9)?amAll*(mx/auto):amAll;
+  const Y=v=>H-B-(v/mx)*(H-T-B);
+  // gridlines
+  c.strokeStyle=P.grid;c.fillStyle=P.txt;c.font="15px system-ui";c.lineWidth=1;
+  for(let g=0;g<=4;g++){const v=mx*g/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(v.toFixed(g?1:0),4,y+5);}
+  // right axis for amp
+  if(cfg.rseries){
+    c.fillStyle=P.amp;
+    for(let g=0;g<=4;g++){const v=amEff*g/4,y=H-B-(v/amEff)*(H-T-B);c.fillText(v.toFixed(0),W-R+4,y+5);}
+  }
+  // mark spans (clipped at the playback head: no peeking ahead)
+  if(show.marks)for(const[a,b]of cfg.spans){
+    const x0=X(a),x1=X(cap==null?b:Math.min(b,cap));
+    if(x1>L&&x0<W-R&&x1>x0){c.fillStyle="rgba(39,174,96,.22)";c.fillRect(Math.max(L,x0),T,Math.min(W-R,x1)-Math.max(L,x0),H-T-B);}
+  }
+  const line=(x,y,col,dash,w)=>{
+    if(!x.length)return;
+    c.strokeStyle=col;c.lineWidth=w||2;c.setLineDash(dash||[]);c.beginPath();
+    const[i0,i1]=idxRange(x,cap);
+    for(let i=i0;i<=i1;i++){const px=X(x[i]),py=Y(y[i]);i===i0?c.moveTo(px,py):c.lineTo(px,py);}
+    c.stroke();c.setLineDash([]);
+  };
+  for(const s of cfg.series)line(s.x,s.y,s.col,s.dash,s.w);
+  if(cfg.rseries){const r=cfg.rseries;
+    const RY=v=>H-B-(v/amEff)*(H-T-B);
+    c.strokeStyle=P.amp;c.lineWidth=1.5;c.setLineDash([6,4]);c.beginPath();
+    const[i0,i1]=idxRange(r.x,cap);
+    for(let i=i0;i<=i1;i++){const px=X(r.x[i]),py=RY(r.y[i]);i===i0?c.moveTo(px,py):c.lineTo(px,py);}
+    c.stroke();c.setLineDash([]);}
+  if(cfg.bars){const B_=cfg.bars,[i0,i1]=idxRange(B_.x,cap);
+    const bw=Math.max(1,(X(B_.x[Math.min(i1,i0+1)]??B_.x[i0])-X(B_.x[i0]))*0.85);
+    c.fillStyle=B_.col;
+    for(let i=i0;i<=i1;i++){const h=Math.max(1,(B_.y[i]/mx)*(H-T-B));c.fillRect(X(B_.x[i])-bw/2,H-B-h,bw,h);}}
+  for(const h of cfg.hlines||[]){c.strokeStyle=h.col;c.lineWidth=1.5;c.setLineDash(h.dash);c.beginPath();c.moveTo(L,Y(h.v));c.lineTo(W-R,Y(h.v));c.stroke();c.setLineDash([]);}
+  // playhead last so it sits above the data
+  if(play!=null){
+    const px=X(play);
+    if(px>=L&&px<=W-R){
+      c.strokeStyle="#ffd60a";c.lineWidth=1.5;c.setLineDash([]);
+      c.beginPath();c.moveTo(px,T);c.lineTo(px,H-B);c.stroke();
+    }
+  }
+  // x ticks + legend + axis title. Ticks are centered; the title sits
+  // top-right (bottom-right collided with the last tick label).
+  c.fillStyle=P.txt;c.textAlign="center";
+  for(let g=0;g<=5;g++){const v=xa+(xb-xa)*g/5;c.fillText(v.toFixed(1),X(v),H-8);}
+  c.fillStyle=P.leg;c.font="14px system-ui";c.textAlign="left";
+  (cfg.legend||[]).forEach(t=>c.fillText(t.slice(0,44),L+8,16));
+  c.fillStyle=P.txt;c.textAlign="right";
+  if(cfg.xlab)c.fillText(cfg.xlab,W-R-4,16);
+  c.textAlign="left";
+  return mx;
+}
+
+function draw(){
+  if(!V)return;
+  const f=V.file,v=V.vs;
+  if(!xlim){xlim=fullRange();}
+  const P=pal(),series=[],xw=xOf(f.win),xp=xOf(f.pkt);
+  if(show.mean)series.push({y:f.win.mean,x:xw,col:P.mean});
+  if(show.max)series.push({y:f.win.max,x:xw,col:P.max,w:1});
+  if(show.fast)series.push({y:f.win.fast,x:xw,col:P.fast,w:1});
+  if(v&&show.mean)series.push({y:v.win.mean,x:xOf(v.win),col:P.vsMean,dash:[7,5],w:1});
+  const hlines=[];
+  if(show.thr){hlines.push({v:V.thr,col:"red",dash:[4,4]});if(V.thr_fast!=null)hlines.push({v:V.thr_fast,col:P.fast,dash:[3,3]});}
+  if(show.base&&V.baseline!=null)hlines.push({v:V.baseline,col:P.base,dash:[8,6]});
+  const spans=f.spans.filter(s=>showLabel.has(s[0]))
+    .map(s=>[pktX(f,s[1]),pktX(f,s[2]<0?f.packets-1:s[2])]);
+  const cap=pktX(f,cur);  // pen stops here; chart is empty ahead of it
+  if(mode!=="bot")topMx=drawPanel($("topCv"),{series,hlines,spans,cap,play:cap,
+    rseries:show.amp?{y:f.win.amp,x:xw}:null,
+    legend:[`${f.name} (${f.mean})`+(v?`  vs ${v.name} (${v.mean})`:"")],
+    xlab:"",ymax:topYmax});
+  if(mode!=="top"){
+    const bars=show.delta?{y:f.pkt.delta,x:xp,col:P.bars}:null;
+    const h2=show.med?[{v:f.delta_median,col:P.base,dash:[8,6]}]:[];
+    botMx=drawPanel($("botCv"),{series:v&&show.delta?[{y:v.pkt.delta,x:xOf(v.pkt),col:P.vsBar,dash:[4,3],w:1}]:[],bars,hlines:h2,spans,cap,play:cap,
+      legend:["per-packet |Δamp|"+(show.med?`  median ${f.delta_median}`:"")],
+      xlab:(useSec&&f.has_t)?f.xlab_sec:f.xlab_pkt,ymax:botYmax});
+  }
+  if(wfOn){wfUpdate(cur);drawWf();}
+  const ds=f.decimated?`  · downsampled ${f.original_packets}→${Math.max(f.win.mean.length,f.pkt.delta.length)} pts`:"";
+  $("summary").textContent=f.summary+(f.warn?"  ["+f.warn+"]":"")+ds;
+}
+
+/* ---------------- waterfall ---------------- */
+// Same ramp as csi_dashboard, so a fall looks the same in both tools.
+const LUT=(()=>{
+  const S=[[0,0,0,4],[.25,6,42,110],[.45,10,126,164],
+           [.65,34,181,115],[.82,224,192,32],[1,255,251,230]];
+  const a=new Uint32Array(256);
+  for(let i=0;i<256;i++){
+    const t=i/255;let k=0;
+    while(k<S.length-2&&t>S[k+1][0])k++;
+    const[t0,r0,g0,b0]=S[k],[t1,r1,g1,b1]=S[k+1];
+    const u=Math.max(0,Math.min(1,(t-t0)/(t1-t0)));
+    a[i]=0xff000000|(Math.round(b0+(b1-b0)*u)<<16)|
+      (Math.round(g0+(g1-g0)*u)<<8)|Math.round(r0+(r1-r0)*u);
+  }
+  return a;
+})();
+let wfBuf=null,wfBufCtx=null,wfPx=null,wfImg=null;
+
+function wfReset(){
+  wfLast=null;
+  const w=V&&V.file.wf;
+  if(!w)return;
+  const cols=w.cols;
+  if(!wfBuf||wfBuf.width!==cols||wfBuf.height!==WF_DEPTH){
+    wfBuf=document.createElement("canvas");
+    wfBuf.width=cols;wfBuf.height=WF_DEPTH;
+    wfBufCtx=wfBuf.getContext("2d",{alpha:false});
+    wfPx=new Uint32Array(cols*WF_DEPTH);
+    wfImg=new ImageData(new Uint8ClampedArray(wfPx.buffer),cols,WF_DEPTH);
+  }
+  wfPx.fill(LUT[0]);
+  wfBufCtx.putImageData(wfImg,0,0);
+}
+function wfRows(frame,n){
+  // n rows at the top, newest first; frames outside the payload stay dark
+  const w=V.file.wf,cols=w.cols,last=w.q.length/cols-1;
+  for(let i=0;i<n;i++){
+    const r=frame-w.first-i,dst=i*cols;
+    if(r<0||r>last){wfPx.fill(LUT[0],dst,dst+cols);continue;}
+    const src=r*cols;
+    for(let c=0;c<cols;c++)wfPx[dst+c]=LUT[w.q[src+c]];
+  }
+}
+function wfUpdate(frame){
+  if(!V||!V.file.wf||!wfOn)return;
+  if(!wfBuf)wfReset();
+  const k=wfLast==null?-1:frame-wfLast;
+  if(k===0)return;
+  if(k>0&&k<WF_DEPTH){
+    // forward: shift rows down, paint only the k new frames on top
+    wfPx.copyWithin(k*wfBuf.width,0,(WF_DEPTH-k)*wfBuf.width);
+    wfRows(frame,k);
+  }else{
+    wfRows(frame,WF_DEPTH);  // scrub/jump: rebuild the whole window
+  }
+  wfBufCtx.putImageData(wfImg,0,0);
+  wfLast=frame;
+}
+function drawWf(){
+  if(!V||!wfOn||!V.file.wf||!wfBuf)return;
+  const cv=$("wfCv"),c=cv.getContext("2d"),W=cv.width,H=cv.height,P=pal();
+  const L=56,R=54,T=24,B=24,pw=W-L-R,ph=H-T-B;
+  c.fillStyle=P.bg;c.fillRect(0,0,W,H);
+  c.imageSmoothingEnabled=false;
+  c.drawImage(wfBuf,0,0,wfBuf.width,WF_DEPTH,L,T,pw,ph);
+  c.strokeStyle=P.grid;c.lineWidth=1;c.strokeRect(L+.5,T+.5,pw,ph);
+  c.fillStyle=P.leg;c.font="14px system-ui";c.textAlign="left";
+  c.fillText("Waterfall · |CSI| dB · newest at top",L+8,16);
+  c.fillStyle=P.txt;c.font="13px system-ui";c.textAlign="center";
+  for(let k=0;k<=4;k++){
+    const i=Math.round(k*(wfBuf.width-1)/4);
+    c.fillText(V.file.wf.sub[i],L+(i+.5)*pw/wfBuf.width,H-6);
+  }
+  c.textAlign="left";
+  for(let k=0;k<=4;k++){
+    const row=Math.round(k*(WF_DEPTH-1)/4);
+    const f=V.file.wf.first+wfLast-row;
+    if(f>=0)c.fillText(secAt(f).toFixed(1)+"s",4,T+(row+.5)*ph/WF_DEPTH+4);
+  }
+  // the newest row is the playhead: one bright line at the top edge
+  c.strokeStyle="#ffd60a";c.lineWidth=2;
+  c.beginPath();c.moveTo(L,T+1);c.lineTo(W-R,T+1);c.stroke();
+}
+
+/* ---------------- playback ---------------- */
+function activeMark(pkt){
+  const f=V.file;
+  for(const s of f.spans)
+    if(pkt>=s[1]&&pkt<=(s[2]<0?f.packets-1:s[2]))return s[0];
+  return null;
+}
+function setFrame(v){
+  if(!V)return;
+  cur=Math.max(0,Math.min(Math.round(v),V.file.packets-1));
+  $("tl").value=cur;
+  const mark=activeMark(cur);
+  $("frameInfo").textContent=
+    `Frame ${cur+1} / ${V.file.packets} | ${secAt(cur).toFixed(1)}s`+
+    (mark?`  ● ${mark}`:"");
+  const bar=$("playBar"),was=markOn;
+  markOn=!!mark;
+  bar.classList.toggle("markOn",markOn);
+  if(markOn&&was===false){
+    bar.classList.remove("flash");void bar.offsetWidth;bar.classList.add("flash");
+  }
+  draw();
+}
+function setPlaying(on){
+  if(!V)return;
+  if(on&&cur>=V.file.packets-1)cur=0;  // at the end: replay from the top
+  playing=on;
+  $("btnPlay").textContent=on?"⏸ Pause":"▶ Play";
+  acc=0;lastT=performance.now();
+  cancelAnimationFrame(rafId);
+  if(on)rafId=requestAnimationFrame(tick);
+  setFrame(cur);
+}
+function tick(now){
+  if(!playing)return;
+  // cap dt: a hidden tab must not fast-forward the whole recording
+  acc+=Math.min(now-lastT,100)/1000*FRAME_HZ*speed;
+  lastT=now;
+  const n=Math.floor(acc);
+  if(n>0){acc-=n;setFrame(Math.min(cur+n,V.file.packets-1));}
+  if(cur>=V.file.packets-1){setPlaying(false);return;}
+  rafId=requestAnimationFrame(tick);
+}
+$("btnPlay").onclick=()=>setPlaying(!playing);
+$("tl").oninput=e=>{if(!V)return;if(playing)setPlaying(false);setFrame(+e.target.value);};
+$("speedSel").onchange=e=>speed=+e.target.value;
+$("btnWf").onclick=()=>{
+  wfOn=!wfOn;
+  $("btnWf").className=wfOn?"primary":"ghost";
+  $("wfWrap").style.display=wfOn?"block":"none";
+  if(wfOn)wfReset();
+  draw();
+};
+
+function spanLim(si){
+  const f=V.file,s=f.spans[si];
+  const a=pktX(f,s[1]),b=pktX(f,s[2]<0?f.packets-1:s[2]);
+  const pad=Math.max((b-a)*0.1,(b||1)*0.01,0.5);
+  return [a-pad,b+pad];
+}
+function zoomSpan(si){
+  if(!V||si==null||si<0)return;
+  spanIdx=si;xlim=spanLim(si);
+  // the chart is clipped at the playhead, so a mark zoom must move it into
+  // the span or the zoomed panel would be empty
+  const s=V.file.spans[si],e=s[2]<0?V.file.packets-1:s[2];
+  if(cur<s[1]||cur>e)cur=s[1];
+  setFrame(cur);
+  [...$("markList").children].forEach((el,i)=>el.classList.toggle("sel",V.file.marks[i]&&V.file.marks[i].span===si));
+  toast(`mark ${s[0]}: pkts ${s[1]}→${s[2]}`);
+}
+function stepMark(dn){
+  if(!V||!V.file.spans.length)return toast("no marks in this recording");
+  spanIdx=((spanIdx<0?0:spanIdx)+dn+V.file.spans.length)%V.file.spans.length;
+  zoomSpan(spanIdx);
+}
+
+let loadSeq=0;         // newest click wins; a slow earlier fetch is dropped
+async function loadView(name,vs){
+  const seq=++loadSeq;
+  spinner(true);
+  try{
+    const q=`/api/view?name=${encodeURIComponent(name)}`+(vs?`&vs=${encodeURIComponent(vs)}`:"");
+    const j=await api(q);
+    if(seq!==loadSeq)return;
+    V=j;
+    prep(V.file);if(V.vs)prep(V.vs);
+    const ensure=(sel,val)=>{if(val&&![...sel.options].some(o=>o.value===val)){
+      const o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o);}};
+    ensure($("fileSel"),name);ensure($("vsSel"),vs);
+    if(V.file.has_t===false&&useSec){useSec=false;$("btnX").textContent="X: pkt";toast("no usable device timestamps — packet index");}
+    xlim=null;topYmax=botYmax=null;spanIdx=-1;
+    if(playing)setPlaying(false);
+    markOn=null;cur=V.file.packets-1;
+    $("tl").max=V.file.packets-1;
+    wfReset();
+    $("fileSel").value=name;$("vsSel").value=vs||"";
+    renderMarks();noteFor(name);setFrame(cur);
+    toast(V.file.summary);
+  } finally { if(seq===loadSeq)spinner(false); }
+}
+function renderMarks(){
+  const box=$("markList");box.innerHTML="";
+  V.file.marks.forEach((m,i)=>{
+    const d=document.createElement("div");d.className="item";
+    d.textContent=`${m.label} @ ${m.t.toFixed(1)}s`+(m.dur!=null?`  (${m.dur.toFixed(1)}s)`:"  (open)");
+    d.onclick=()=>{if(m.span!=null){spanIdx=m.span;[...box.children].forEach(x=>x.classList.remove("sel"));d.classList.add("sel");}};
+    d.ondblclick=()=>{if(m.span!=null)zoomSpan(m.span);};
+    box.appendChild(d);
+  });
+  if(!V.file.marks.length)box.innerHTML="<div class='small'>no marks</div>";
+  // one toggle per mark label: "show only Fall spans" = untick the rest
+  const labels=[...new Set(V.file.spans.map(s=>s[0]))];
+  showLabel.clear();labels.forEach(l=>showLabel.add(l));
+  const tb=$("labelToggles");tb.innerHTML="";
+  tb.style.display=labels.length?"flex":"none";
+  for(const lb of labels){
+    const l=document.createElement("label");l.className="chk";
+    const c=document.createElement("input");c.type="checkbox";c.checked=true;
+    c.onchange=()=>{c.checked?showLabel.add(lb):showLabel.delete(lb);draw();};
+    l.append(c," "+lb);tb.appendChild(l);
+  }
+}
+async function noteFor(name){
+  try{const j=await api("/api/note?name="+encodeURIComponent(name));
+    $("noteBox").textContent=j.note||"—";}catch(e){$("noteBox").textContent="—";}
+}
+async function refreshLib(sel){
+  const j=await api("/api/captures");
+  const box=$("libList");box.innerHTML="";
+  const fs=$("fileSel"),vs=$("vsSel");
+  fs.innerHTML="";vs.innerHTML="<option value=''>vs: none</option>";
+  for(const f of j.captures){
+    const d=document.createElement("div");d.className="item";
+    if(f.baseline){const s=document.createElement("span");s.className="star";s.textContent="★ ";d.appendChild(s);}
+    d.appendChild(document.createTextNode(`${f.name} (${f.packets})${f.note?" 📝":""}`));
+    d.title=f.name+(f.note?" — "+f.note:"");
+    d.onclick=()=>{[...box.children].forEach(x=>x.classList.remove("sel"));d.classList.add("sel");loadView(f.name,$("vsSel").value||null).catch(e=>toast(e.message));};
+    box.appendChild(d);
+    for(const[sel2,val]of[[fs,f.name],[vs,f.name]]){const o=document.createElement("option");o.value=val;o.textContent=(f.baseline?"★ ":"")+val;sel2.appendChild(o);}
+  }
+  if(sel){fs.value=sel;}
+}
+
+function canvasX(cv,evt){
+  const r=cv.getBoundingClientRect();
+  const px=(evt.clientX-r.left)*(cv.width/Math.max(1,r.width));
+  const [a,b]=xlim||fullRange();
+  return a+(px-56)*(b-a)/Math.max(1e-9,(cv.width-56-54));
+}
+function nearestIdx(g,x){
+  const pos=xOf(g);
+  let lo=0,hi=pos.length-1;
+  while(lo<hi){const m=(lo+hi)>>1;(pos[m]<x)?lo=m+1:hi=m;}
+  return lo;
+}
+function hover(evt,cv,top){
+  if(!V)return;
+  const f=V.file,g=top?f.win:f.pkt;
+  if(!g.xp.length)return;
+  const x=canvasX(cv,evt),i=nearestIdx(g,x),pkt=g.xp[i];
+  const t=f.has_t?f.t[pkt].toFixed(2):"—";
+  const val=(top?g.mean:g.delta)[i];
+  let since="";
+  const lasts=f.spans.map(s=>s[1]).filter(s=>s<=pkt);
+  if(lasts.length){const k=pkt-Math.max(...lasts);
+    const ks=(f.has_t)?(f.t[pkt]-f.t[Math.max(...lasts)]).toFixed(1):k;
+    since=` | +${ks}s / ${k}pk since mark`;}
+  $("hover").textContent=`pkt ${pkt} | ${t}s | ${val.toFixed(2)}${since}`;
+}
+function yValAt(cv,mx,evt){
+  // data value under the cursor (y origin is 0, so ymax fully sets scale)
+  const r=cv.getBoundingClientRect(),H=cv.height,T=26,B=30;
+  const py=(evt.clientY-r.top)*(H/Math.max(1,r.height));
+  return Math.min(Math.max(mx*(H-B-py)/(H-T-B),0),mx);
+}
+const yZoom=(mx,around,f)=>Math.max(around+(mx-around)*f,1e-6);
+function bindPan(cv){
+  // Drag pans by raw clientX delta (movementX is 0/unreliable in several
+  // browsers — that was the dead-drag bug). Margins are internal px, so
+  // scale them into CSS px before dividing.
+  cv.addEventListener("mousedown",e=>{
+    if(!V)return;
+    if(!xlim)xlim=fullRange();
+    dragging={x0:e.clientX,lim:[...xlim],cv};
+    e.preventDefault();
+  });
+  window.addEventListener("mouseup",()=>dragging=null);
+  window.addEventListener("mousemove",e=>{
+    if(!dragging||!V)return;
+    const dc=dragging.cv,r=dc.getBoundingClientRect();
+    const cssPerInternal=Math.max(1e-9,r.width/dc.width);
+    const plotCss=r.width-(56+54)*cssPerInternal;
+    const dataPerPx=(dragging.lim[1]-dragging.lim[0])/Math.max(1,plotCss);
+    const dx=(e.clientX-dragging.x0)*dataPerPx;
+    xlim=[dragging.lim[0]-dx,dragging.lim[1]-dx];draw();
+  });
+  cv.addEventListener("wheel",e=>{
+    if(!V)return;e.preventDefault();
+    const f=e.deltaY>0?1.2:1/1.2;
+    if(e.shiftKey&&!e.ctrlKey){
+      // Y only, hovered panel, anchored at the cursor value
+      if(cv.id==="topCv")topYmax=yZoom(topMx,yValAt(cv,topMx,e),f);
+      else botYmax=yZoom(botMx,yValAt(cv,botMx,e),f);
+      draw();return;
+    }
+    const lim=xlim||fullRange();
+    const xc=canvasX(cv,e);
+    xlim=[xc-(xc-lim[0])*f,xc+(lim[1]-xc)*f];
+    if(e.ctrlKey){
+      // both axes: Y on both panels (cursor panel anchored at cursor,
+      // the other around its center)
+      const yt=yValAt(cv,cv.id==="topCv"?topMx:botMx,e);
+      if(cv.id==="topCv"){topYmax=yZoom(topMx,yt,f);if(mode==="both")botYmax=yZoom(botMx,botMx/2,f);}
+      else{botYmax=yZoom(botMx,yt,f);if(mode==="both")topYmax=yZoom(topMx,topMx/2,f);}
+    }
+    draw();
+  },{passive:false});
+  cv.addEventListener("dblclick",()=>{if(V){xlim=null;topYmax=botYmax=null;draw();}});
+  cv.addEventListener("mousemove",e=>hover(e,cv,cv.id==="topCv"));
+}
+bindPan($("topCv"));bindPan($("botCv"));
+
+$("btnPrev").onclick=()=>stepMark(-1);
+$("btnNext").onclick=()=>stepMark(1);
+$("btnZoom").onclick=()=>zoomSpan(spanIdx);
+$("btnFull").onclick=()=>{xlim=null;topYmax=botYmax=null;draw();};
+$("btnX").onclick=()=>{useSec=!useSec;$("btnX").textContent=useSec?"X: sec":"X: pkt";xlim=null;draw();};
+$("fileSel").onchange=e=>{if(e.target.value)loadView(e.target.value,$("vsSel").value||null).catch(e=>toast(e.message));};
+$("vsSel").onchange=()=>{const f=$("fileSel").value;if(f)loadView(f,$("vsSel").value||null).catch(e=>toast(e.message));};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;}
+function dlPng(cv,name){
+  const a=document.createElement("a");a.download=name;
+  a.href=cv.toDataURL("image/png");a.click();toast("saved → "+name);
+}
+$("btnPngTop").onclick=()=>dlPng($("topCv"),`viewer_windowed_${stamp()}.png`);
+$("btnPngBot").onclick=()=>dlPng($("botCv"),`viewer_packet_${stamp()}.png`);
+$("btnPngWf").onclick=()=>dlPng($("wfCv"),`viewer_waterfall_${stamp()}.png`);
+$("btnPng").onclick=()=>{
+  const shown=[$("topCv"),$("botCv")].filter(cv=>cv.style.display!=="none");
+  if(wfOn&&V&&V.file.wf)shown.push($("wfCv"));
+  if(shown.length===1)return dlPng(shown[0],`viewer_${mode}_${stamp()}.png`);
+  const out=document.createElement("canvas");out.width=$("topCv").width;
+  out.height=shown.reduce((h,cv)=>h+cv.height,0)+8*(shown.length-1);
+  const c=out.getContext("2d");c.fillStyle=pal().bg;c.fillRect(0,0,out.width,out.height);
+  let y=0;for(const cv of shown){c.drawImage(cv,0,y);y+=cv.height+8;}
+  dlPng(out,`viewer_both_${stamp()}.png`);
+};
+document.addEventListener("keydown",e=>{
+  const t=(e.target.tagName||"").toLowerCase();
+  if(t==="input"||t==="textarea"||t==="select")return;
+  if(e.code==="Space"){e.preventDefault();stepMark(1);}
+  else if(e.key==="Backspace"){e.preventDefault();stepMark(-1);}
+  else if(e.key==="f"||e.key==="F"||e.key==="Home"){xlim=null;topYmax=botYmax=null;draw();}
+  else if(e.key==="s"||e.key==="S"){$("btnPng").click();}
+});
+
+(async function init(){
+  let theme="dark";
+  try{theme=localStorage.getItem("csi_viewer_theme")||"dark";}catch(e){}
+  document.documentElement.dataset.theme=theme;
+  $("btnTheme").textContent=(theme==="light")?"🌙 Dark":"☀ Light";
+  await refreshLib().catch(e=>toast(e.message));
+  const qs=new URLSearchParams(location.search);
+  const f=qs.get("file"),vs=qs.get("vs");
+  if(f)loadView(f,vs).catch(e=>toast(e.message));
+  else toast("pick a recording from the library →");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- native shell: no PWA manifest/icon needed -->
+<title>CSI Fall Alert</title>
+<style>
+:root{
+  --bg:#0b0d12;--card:#151a23;--fg:#eef1f6;--muted:#93a0b4;--brd:#232b38;
+  --ok:#3fb950;--bad:#f85149;--warn:#d29922;--acc:#0a84ff;--inp:#0e1219;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--fg)}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100svh;overflow-x:hidden}
+body.lock{overflow:hidden}
+[hidden]{display:none!important}
+.wrap{max-width:660px;margin:0 auto;padding:14px;
+  padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+h2{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);margin:20px 2px 8px}
+h2:first-child{margin-top:4px}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:16px}
+.mono{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+label.fld{display:flex;flex-direction:column;gap:6px;font-size:12.5px;
+  color:var(--muted);margin-bottom:12px}
+input{width:100%;min-height:52px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--brd);background:var(--inp);color:var(--fg);
+  font:17px system-ui}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+button{font:700 16px/1 system-ui;border:1px solid transparent;border-radius:13px;
+  min-height:52px;padding:0 16px;background:#232b38;color:var(--fg);cursor:pointer;
+  touch-action:manipulation}
+button:active{transform:scale(.99)}
+button.primary{background:var(--acc);color:#fff}
+button.ghost{background:transparent;border-color:var(--brd)}
+button.big{min-height:64px;font-size:17px;width:100%}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:30;display:flex;gap:10px;align-items:center;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background:rgba(11,13,18,.94);border-bottom:1px solid var(--brd);
+  backdrop-filter:blur(8px)}
+.brand{font-weight:800;font-size:17px;line-height:1.15;margin-right:auto}
+.brand small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);
+  letter-spacing:.07em;text-transform:uppercase;margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;
+  padding:8px 11px;border-radius:999px;background:#1b2029;color:var(--muted);
+  border:1px solid var(--brd);white-space:nowrap}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:currentColor;
+  box-shadow:0 0 8px currentColor}
+.chip.ok{color:var(--ok);border-color:rgba(63,185,80,.45);
+  background:rgba(63,185,80,.12)}
+.chip.bad{color:var(--bad);border-color:rgba(248,81,73,.45);
+  background:rgba(248,81,73,.14)}
+.chip.on{color:var(--ok);border-color:rgba(63,185,80,.45)}
+
+/* ---------- toggle ---------- */
+.toggle{display:flex;align-items:center;gap:10px;background:#1b2029;
+  border:1px solid var(--brd);border-radius:13px;padding:14px 16px;
+  min-height:56px;cursor:pointer;position:relative}
+.toggle span{font:700 15px/1.3 system-ui;flex:1}
+.toggle b{font:800 11.5px/1 system-ui;letter-spacing:.07em;color:var(--muted)}
+.toggle input{position:absolute;opacity:0;pointer-events:none}
+.toggle i{flex:0 0 auto;width:50px;height:29px;border-radius:999px;
+  background:#3a4352;position:relative;transition:background .15s}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;
+  border-radius:50%;background:#fff;transition:transform .15s}
+.toggle input:checked ~ i{background:var(--ok)}
+.toggle input:checked ~ i::after{transform:translateX(21px)}
+
+/* ---------- picker ---------- */
+.pick{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.pick a{display:block;text-decoration:none;color:inherit;background:var(--card);
+  border:1px solid var(--brd);border-radius:18px;padding:22px;
+  transition:border-color .15s,transform .1s}
+.pick a:active{transform:scale(.99)}
+.pick .t{font-size:24px;font-weight:800;margin-bottom:4px}
+.pick .v{border-color:rgba(248,81,73,.4)}
+.pick .c{border-color:rgba(10,132,255,.4)}
+.pick .ico{font-size:34px;line-height:1;margin-bottom:8px}
+.hero{margin:18px 0 6px}
+.hero h1{font-size:29px;line-height:1.1;margin:0 0 8px;font-weight:800}
+
+/* ---------- victim armed ---------- */
+.armed{text-align:center;padding:26px 16px;border-radius:20px;
+  border:1px solid rgba(63,185,80,.4);
+  background:radial-gradient(120% 120% at 50% 0%,#0d3b1d 0%,#0a1d12 62%,#0b0d12 100%)}
+.armed .shield{font-size:clamp(46px,13vw,74px);line-height:1}
+.armed .state{font:800 clamp(38px,12vw,64px)/1 system-ui;letter-spacing:.02em;
+  color:#c8f7d4;margin:8px 0 6px}
+.armed .conf{font:700 clamp(20px,6vw,30px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#eafff0}
+.armed .sub{font-size:13.5px;color:#9fd6b0;margin-top:8px}
+.contactline{display:flex;align-items:center;gap:10px;padding:12px 0;
+  border-top:1px solid var(--brd)}
+.contactline:first-child{border-top:0}
+.contactline .nm{font-weight:700}
+.contactline .ph{font-size:13px;color:var(--muted)}
+
+/* ---------- contact dashboard ---------- */
+.confcard{padding:20px 16px}
+.pct{font:800 clamp(52px,17vw,96px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:-.02em;margin:2px 0 4px}
+.meter{height:12px;border-radius:999px;background:#0c1017;overflow:hidden;
+  border:1px solid var(--brd);margin:12px 0 8px}
+.meter i{display:block;height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#3fb950,#d29922 58%,#f85149);
+  transition:width .18s linear}
+.row{display:flex;gap:8px;align-items:center}
+.spread{justify-content:space-between}
+.tag{font-size:11px;font-weight:800;letter-spacing:.08em;padding:4px 8px;
+  border-radius:6px;background:#2a3140;color:var(--warn)}
+#cLog{display:flex;flex-direction:column;gap:10px}
+.event{background:var(--card);border:1px solid var(--brd);
+  border-left:4px solid var(--bad);border-radius:14px;padding:14px}
+.event.acked{border-left-color:var(--ok)}
+.event.live{box-shadow:0 0 0 1px rgba(248,81,73,.5)}
+.etime{font-weight:800;font-size:15.5px}
+.eprob{font:800 15.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--bad)}
+.event.acked .eprob{color:var(--ok)}
+.eline{font-size:14px;color:#c6cede;margin-top:5px}
+.estatus{font-size:14px;font-weight:700;margin-top:8px;padding-top:8px;
+  border-top:1px solid var(--brd)}
+.event .estatus{color:var(--warn)}
+.event.acked .estatus{color:var(--ok)}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:26px 10px;
+  border:1px dashed var(--brd);border-radius:14px}
+
+/* ---------- full screen alert ---------- */
+.overlay{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:clamp(10px,2.2vh,22px);
+  padding:calc(20px + env(safe-area-inset-top)) 18px
+          calc(20px + env(safe-area-inset-bottom));
+  text-align:center;background:#b80c0c;color:#fff;
+  animation:flash .66s steps(1,end) infinite}
+@keyframes flash{50%{background:#ff2a2a;color:#1a0000}}
+.overlay .kick{font-size:12.5px;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;opacity:.9}
+.overlay .big{font:900 clamp(40px,13.5vw,104px)/.94 system-ui;
+  text-transform:uppercase;letter-spacing:.01em;margin:0}
+.overlay .conf{font:800 clamp(22px,7vw,42px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.overlay .who{font-size:clamp(15px,4.4vw,20px);font-weight:700;max-width:22ch;
+  overflow-wrap:anywhere}
+.overlay .loc{font-size:14.5px;opacity:.9}
+.call{width:min(560px,100%);min-height:clamp(88px,17vh,124px);
+  font:900 clamp(20px,5.6vw,30px)/1.05 system-ui;letter-spacing:.02em;
+  background:#fff;color:#8c0d0d;border:0;border-radius:20px;
+  box-shadow:0 10px 34px rgba(0,0,0,.35);padding:0 14px;white-space:normal}
+.call small{display:block;font:700 12.5px/1.4 system-ui;opacity:.72;
+  letter-spacing:.06em;margin-top:7px;text-transform:uppercase}
+.dismiss{min-height:50px;background:transparent;color:#fff;
+  border:2px solid rgba(255,255,255,.55);font-size:15px;padding:0 20px}
+.overlay .tiny{font-size:12.5px;opacity:.85;max-width:34ch}
+.overlay.silent{animation:none;background:#8c0d0d}
+/* ---------- slide remote (iframe keeps the alert app running) ---------- */
+#remoteOverlay{position:fixed;inset:0;z-index:90;background:var(--bg)}
+#remoteFrame{width:100%;height:100%;border:0;display:block}
+#remoteClose{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));
+  transform:translateX(-50%);z-index:3;border:1px solid rgba(255,255,255,.22);
+  background:rgba(20,22,30,.92);color:#fff;font:700 11px/1 system-ui;
+  letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;border-radius:999px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));
+  z-index:120;max-width:628px;margin:0 auto;background:var(--acc);color:#fff;
+  font:700 14px/1.35 system-ui;padding:14px 16px;border-radius:12px;text-align:center;
+  box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.soundwarn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);
+  color:#fff;font-size:13px;border-radius:10px;padding:9px 12px;
+  min-height:0;font-weight:700}
+
+/* ---------- hidden calibration stopwatch (Material 3 dark) ---------- */
+.sw-trigger{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sw-modal{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;
+  align-items:stretch;justify-content:space-between;background:#111;color:#e6e0e9;
+  padding:calc(26px + env(safe-area-inset-top)) 22px
+          calc(24px + env(safe-area-inset-bottom));
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overscroll-behavior:contain;touch-action:none}
+.sw-head{position:relative;text-align:center;min-height:40px}
+.sw-title{font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+  color:#cac4d0;padding-top:8px}
+.sw-title.silent{color:#fff;text-shadow:0 0 12px rgba(255,255,255,.55)}
+.sw-close{position:absolute;top:-8px;right:-6px;min-height:44px;width:44px;padding:0;
+  border:0;border-radius:50%;background:transparent;color:#cac4d0;
+  font:400 20px/1 system-ui}
+.sw-display{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.sw-time{font:200 clamp(46px,15vw,104px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.01em;font-variant-numeric:tabular-nums;color:#e6e0e9}
+.sw-actions{width:min(440px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sw-msg{min-height:20px;text-align:center;font-size:13.5px;line-height:1.4;color:#ffb4ab}
+.sw-msg.ok{color:#9ae6a3}
+.sw-btn{width:100%;min-height:62px;border:0;border-radius:999px;
+  font:600 17px/1.2 system-ui;padding:0 22px}
+.sw-btn:active{transform:scale(.99)}
+.sw-btn.stop{background:#93000a;color:#ffb4ab}
+.sw-btn.dark{background:#333;color:#fff}
+.sw-btn:disabled{opacity:.55}
+</style>
+</head>
+<body>
+
+<audio id="alarmAudio" src="alarm.mp3" preload="auto" playsinline></audio>
+
+<!-- ======================== mode picker ======================== -->
+<section id="pick" hidden>
+  <div class="wrap">
+    <div class="hero">
+      <h1>CSI Fall Alert</h1>
+      <div class="small">Wi-Fi sensing · Random Forest · this laptop on the same WiFi</div>
+    </div>
+    <h2>Choose this phone's role</h2>
+    <div class="pick">
+      <a class="v" href="?mode=victim">
+        <div class="ico">🆘</div>
+        <div class="t">Victim</div>
+        <div class="small">This phone is monitored. It rings and offers one giant
+          button to call your emergency contact.</div>
+      </a>
+      <a class="c" href="?mode=contact">
+        <div class="ico">📟</div>
+        <div class="t">Contact</div>
+        <div class="small">This phone watches the room. Live confidence and a
+          dispatch log of every fall.</div>
+      </a>
+    </div>
+    <p class="hint">Both apps talk to the laptop server that served this page —
+      keep the laptop's dashboard open on the same WiFi.</p>
+  </div>
+</section>
+
+<!-- ======================== victim ======================== -->
+<section id="victim" hidden>
+  <div class="bar">
+    <div class="brand sw-trigger">CSI Fall Alert<small>Victim</small></div>
+    <button id="vSnd" class="chip" type="button">🔇 Sound</button>
+    <span id="vConn" class="chip"><span class="dot"></span>…</span>
+  </div>
+
+  <div class="wrap">
+    <div id="vSetup">
+      <h2>Laptop server</h2>
+      <div class="card">
+        <label class="fld">Dashboard URL
+          <input id="srvUrl" inputmode="url" autocomplete="url"
+                 placeholder="http://192.168.1.22:8000">
+        </label>
+        <button id="srvTest" class="ghost big" type="button">Test connection</button>
+        <button class="ghost big slidesBtn" type="button" style="margin-top:10px">📽 Presentation remote</button>
+        <div class="small mono" id="srvState" style="margin-top:10px">—</div>
+        <p class="hint">The phone and laptop must be on the same WiFi. The
+          dashboard prints this URL on startup.</p>
+      </div>
+
+      <h2>Emergency contacts</h2>
+      <div class="card">
+        <label class="fld">Priority contact — name
+          <input id="c1name" autocomplete="name" placeholder="Amma">
+        </label>
+        <label class="fld">Priority contact — phone
+          <input id="c1phone" type="tel" inputmode="tel" autocomplete="tel"
+                 placeholder="+94 77 123 4567">
+        </label>
+        <label class="fld">Backup contact (optional)
+          <input id="c2name" placeholder="Name">
+        </label>
+        <label class="fld">Backup phone number (optional)
+          <input id="c2phone" type="tel" inputmode="tel" placeholder="+94 71 234 5678">
+        </label>
+        <label class="toggle" id="vBackupAutoRow" style="margin:4px 0 14px">
+          <span>Auto-Call Backup (If Primary Fails)</span>
+          <b id="vBackupAutoState">OFF</b>
+          <input id="vBackupAuto" type="checkbox">
+          <i aria-hidden="true"></i>
+        </label>
+        <button id="vSave" class="primary big" type="button">Save &amp; arm</button>
+        <p class="hint">When a fall is detected this phone goes full-screen red and
+          sounds the siren. The CALL button dials the priority contact and tells
+          the contact app who is being called.</p>
+      </div>
+    </div>
+
+    <div id="vArmed" hidden>
+      <div class="armed">
+        <div class="shield" aria-hidden="true">🛡️</div>
+        <div class="state">SYSTEM ARMED</div>
+        <div class="conf mono" id="vConf">Confidence —</div>
+        <div class="sub" id="vNote">waiting for the first window…</div>
+      </div>
+      <h2>Emergency contacts</h2>
+      <div class="card">
+        <div id="vContacts"></div>
+        <div class="row" style="margin-top:14px">
+          <button id="vEdit" class="ghost big" type="button">Edit contacts</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="vPreview" class="ghost big" type="button">Preview alert screen</button>
+        </div>
+        <p class="hint">Keep this page open and the screen unlocked during the demo.
+          Sound must be enabled once by tapping the speaker chip.</p>
+      </div>
+
+      <h2>Native app</h2>
+      <div class="card">
+        <button id="vPerm" class="ghost big" type="button">Enable phone permission</button>
+        <label class="toggle" id="vAutoRow" style="margin-top:10px">
+          <span>Auto-Call Emergency Contact</span>
+          <b id="vAutoState">ON</b>
+          <input id="vAuto" type="checkbox">
+          <i aria-hidden="true"></i>
+        </label>
+        <button id="vTestCall" class="ghost big" type="button" style="margin-top:10px">Test call contact</button>
+        <div class="small mono" id="vSrvNow" style="margin-top:10px"></div>
+        <p class="hint">ON: the siren sounds, then the call starts after 2 s.
+          OFF: the siren sounds and you tap CALL yourself.</p>
+        <button class="ghost big slidesBtn" type="button" style="margin-top:10px">📽 Presentation remote</button>
+        <button id="vRole" class="ghost big" type="button" style="margin-top:10px">Switch to Contact mode</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================== contact ======================== -->
+<section id="contact" hidden>
+  <div class="bar">
+    <div class="brand">CSI Dispatch<small>Contact</small></div>
+    <button id="cSnd" class="chip" type="button">🔇 Sound</button>
+    <span id="cConn" class="chip"><span class="dot"></span>…</span>
+  </div>
+
+  <div class="wrap">
+    <h2>Room</h2>
+    <div class="card confcard">
+      <div class="row spread">
+        <span class="small">Live confidence</span>
+        <span id="cSim" class="tag" hidden>SIMULATED</span>
+      </div>
+      <div class="pct mono" id="cProb">—</div>
+      <div class="meter"><i id="cBar"></i></div>
+      <div class="small mono" id="cMeta">waiting for the laptop stream…</div>
+      <div class="small" id="cLoc" style="margin-top:6px">Location: Room 1</div>
+    </div>
+
+    <h2>Laptop server</h2>
+    <div class="card">
+      <label class="fld">Dashboard URL
+        <input id="cSrvUrl" inputmode="url" autocomplete="url"
+               placeholder="http://192.168.1.22:8000">
+      </label>
+      <button id="cSrvSave" class="ghost big" type="button">Save &amp; reconnect</button>
+      <div class="small mono" id="cSrvState" style="margin-top:10px">—</div>
+      <button class="ghost big slidesBtn" type="button" style="margin-top:10px">📽 Presentation remote</button>
+      <button id="cRole" class="ghost big" type="button" style="margin-top:10px">Switch to Victim mode</button>
+    </div>
+
+    <h2>Dispatch log</h2>
+    <div id="cLog"><div class="empty">No falls recorded. Monitoring…</div></div>
+  </div>
+</section>
+
+<!-- ======================== slide remote ======================== -->
+<div id="remoteOverlay" hidden>
+  <iframe id="remoteFrame" title="Slide remote"></iframe>
+  <button id="remoteClose" type="button" hidden>✕ Close remote</button>
+</div>
+
+<!-- ======================== victim alert ======================== -->
+<div id="vAlert" class="overlay" hidden role="alert" aria-live="assertive">
+  <div class="kick">Wi-Fi CSI · Random Forest</div>
+  <div class="big">FALL<br>DETECTED!</div>
+  <div class="conf mono" id="vAlertProb">99%</div>
+  <div class="who" id="vAlertWho">Calling Amma…</div>
+  <button id="vCall" class="call" type="button">
+    CALL EMERGENCY CONTACT
+    <small id="vCallSub">Amma · +94…</small>
+  </button>
+  <button id="vOk" class="dismiss" type="button">I'm OK — dismiss</button>
+  <div class="tiny" id="vAlertNote">Tap CALL to dial. The contact app is notified
+    at the same moment.</div>
+</div>
+
+<!-- ======================== contact alarm ======================== -->
+<div id="cAlarm" class="overlay" hidden role="alert" aria-live="assertive">
+  <div class="kick">Dispatch alert</div>
+  <div class="big">FALL<br>DETECTED</div>
+  <div class="conf mono" id="cAlarmProb">99%</div>
+  <div class="loc" id="cAlarmLoc">Location: Room 1</div>
+  <div class="who" id="cAlarmStatus">Alerting Victim App…</div>
+  <button id="cSilence" class="dismiss" type="button">Silence alarm</button>
+  <div class="tiny" id="cAlarmNote">The dispatch log keeps this event.</div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
+
+<!-- hidden calibration stopwatch: long-press the victim title or ?stopwatch=1 -->
+<div id="swModal" class="sw-modal" hidden role="dialog" aria-modal="true"
+     aria-labelledby="swTitle">
+  <div class="sw-head">
+    <div id="swTitle" class="sw-title">Stopwatch</div>
+    <button id="swClose" class="sw-close" type="button" aria-label="Close stopwatch">✕</button>
+  </div>
+  <div class="sw-display">
+    <div id="swTime" class="sw-time" role="timer">00:00.00</div>
+  </div>
+  <div class="sw-actions">
+    <div id="swMsg" class="sw-msg" role="status"></div>
+    <button id="swToggle" class="sw-btn stop" type="button">Start</button>
+    <button id="swReset" class="sw-btn dark" type="button">Reset</button>
+    <button id="swSave" class="sw-btn dark" type="button">Save Calibration</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const IS_NATIVE = !!window.Capacitor;
+const MODE = (qs.get("mode") || (IS_NATIVE ? "victim" : "")).toLowerCase();
+const CONTACTS_KEY = "csi_victim_contacts";
+const ACK_HOLD = 0.8;   // alert threshold on the phone (>0.8 confidence)
+const SERVER_KEY = "csi_server_url";
+const AUTO_KEY = "csi_autodial";
+const BACKUP_AUTO_KEY = "csi_backup_auto";
+const SILENT_KEY = "csi_silent_all";
+let silentAll = localStorage.getItem(SILENT_KEY) === "1";
+// Native shell: the page is local, so API calls go to the laptop by LAN.
+const DEFAULT_SERVER = IS_NATIVE ? "http://192.168.1.22:8000" : location.origin;
+let API_BASE = ((IS_NATIVE && localStorage.getItem(SERVER_KEY)) || DEFAULT_SERVER)
+  .replace(/\/+$/, "");
+const api = p => API_BASE + p;
+
+function normalizeServer(v) {
+  v = String(v || "").trim();
+  if (!v) return "";
+  if (!/^https?:\/\//i.test(v)) v = "http://" + v;
+  return v.replace(/\/+$/, "");
+}
+function saveServer(v, stateEl) {
+  const s = normalizeServer(v);
+  if (!s) { if (stateEl) stateEl.textContent = "enter the laptop URL"; return false; }
+  if (IS_NATIVE) localStorage.setItem(SERVER_KEY, s);
+  API_BASE = s;
+  if (stateEl) stateEl.textContent = "saved · reconnecting…";
+  const now = $("vSrvNow");
+  if (now) now.textContent = "Server: " + s;
+  connect();
+  return true;
+}
+async function testServer(stateEl) {
+  if (!stateEl) return;
+  stateEl.textContent = "testing " + API_BASE + " …";
+  try {
+    const r = await fetch(api("/api/mobile/state"), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    stateEl.textContent = "OK · " + (d.location || "server") +
+      " · " + (d.ready ? "live" : "waiting for packets");
+  } catch (e) {
+    stateEl.textContent = "failed: " + (e && e.message ? e.message : e);
+  }
+}
+
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const pct = p => (p == null ? "—" : Math.round(Number(p) * 100) + "%");
+
+/* ---------------- siren (alarm.mp3, hard 5 s cap) --------------------- */
+const Siren = (() => {
+  const a = document.getElementById("alarmAudio");
+  let stopT = 0, unlocked = false, unlocking = false;
+  function ready() { return unlocked; }
+  function unlock() {
+    if (!a || unlocked || unlocking) return unlocked;
+    unlocking = true;
+    a.muted = true;                       // silent unlock: no beep on the tap
+    const p = a.play();
+    if (!p || !p.then) { a.muted = false; unlocking = false; return unlocked; }
+    p.then(() => {
+      a.pause(); a.currentTime = 0; a.muted = false; unlocked = true;
+      unlocking = false;
+      paintSound();
+      // The fall may have fired before the phone was armed: ring it now.
+      if (!$("vAlert").hidden || !$("cAlarm").hidden) start(0.18);
+    }).catch(() => { a.muted = false; unlocking = false; });
+    return unlocked;
+  }
+  function start(level, force) {
+    if (!a || (silentAll && !force)) return false;
+    clearTimeout(stopT);
+    a.volume = Math.min(1, Math.max(0.05, (level || 0.18) / 0.18));
+    try { a.currentTime = 0; } catch (e) {}
+    const p = a.play();
+    if (p && p.catch) p.catch(() => {});
+    stopT = setTimeout(stop, 5000);       // the fair rule: 5 s, no more
+    return true;
+  }
+  function stop() {
+    clearTimeout(stopT);
+    if (!a) return;
+    a.pause();
+    a.currentTime = 0;
+  }
+  return {unlock, start, stop, ready,
+          get playing() { return !!a && !a.paused; }};
+})();
+
+function vibrate(pattern) {
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+}
+/* One unlock handler for every tap: iOS only allows audio after a gesture. */
+document.addEventListener("pointerdown", () => { Siren.unlock(); paintSound(); }, {passive: true});
+
+function paintSound() {
+  const ok = Siren.ready();
+  for (const [b, on] of [["vSnd", 0], ["cSnd", 0]]) {
+    const el = $(b);
+    if (!el) continue;
+    el.textContent = ok ? "🔔 Alarm sound on" : "🔇 Tap for sound";
+    el.classList.toggle("on", ok);
+  }
+}
+$("vSnd").onclick = () => {
+  Siren.unlock();
+  paintSound();
+  if (Siren.ready()) { Siren.start(0.12, true); setTimeout(Siren.stop, 900); }
+};
+$("cSnd").onclick = () => {
+  Siren.unlock();
+  paintSound();
+  if (Siren.ready()) { Siren.start(0.12, true); setTimeout(Siren.stop, 900); }
+};
+
+/* ---------------- connection ---------------- */
+let es = null, lastMsg = 0, connected = false;
+function setConn(ok) {
+  connected = ok;
+  for (const id of ["vConn", "cConn"]) {
+    const el = $(id);
+    if (!el) continue;
+    el.className = "chip " + (ok ? "ok" : "bad");
+    el.innerHTML = '<span class="dot"></span>' + (ok ? "Connected" : "Disconnected");
+  }
+}
+function connect() {
+  if (es) es.close();
+  es = new EventSource(api("/api/mobile/stream"));
+  es.onopen = () => {
+    lastMsg = Date.now(); setConn(true);
+    if (silentAll) setServerMute(true);   // server restart loses its mute flag
+  };
+  es.onerror = () => { setConn(false); };            // EventSource retries itself
+  es.addEventListener("hello", e => {
+    lastMsg = Date.now(); setConn(true); onState(JSON.parse(e.data));
+  });
+  es.addEventListener("alert", e => {
+    lastMsg = Date.now(); setConn(true); onState(JSON.parse(e.data));
+  });
+}
+setInterval(() => {
+  // A silent stream is not a live stream: the server pushes at 5 Hz.
+  if (connected && Date.now() - lastMsg > 6000) setConn(false);
+}, 2000);
+
+/* Hidden trigger: tapping the Connected/Disconnected chip fakes a fall. */
+function simulateFall() {
+  fetch(api("/api/dev/simulate_fall"), {method: "POST"}).catch(() => {});
+}
+for (const id of ["vConn", "cConn"]) {
+  const el = $(id);
+  if (el) el.onclick = simulateFall;
+}
+
+/* ---------------- shared state ---------------- */
+let state = null;
+function onState(d) {
+  state = d;
+  const prob = Number(d.prob) || 0;
+  if (MODE === "victim") victimTick(d, prob);
+  else if (MODE === "contact") contactTick(d, prob);
+}
+
+/* ================= VICTIM ================= */
+let vContacts = [];
+let vLatched = false, vDismissed = -1, vCalledAt = null;
+let autoDial = localStorage.getItem(AUTO_KEY) !== "0";   // default ON
+let autoCallTimer = 0;
+let callInFlight = false;
+let backupAuto = localStorage.getItem(BACKUP_AUTO_KEY) === "1";
+let waitingForBackup = false, callStartTime = 0, backupGuard = 0;
+const LASTCALL_KEY = "csi_last_autocall";
+function autoCalledRecently(id) {
+  try {
+    const a = JSON.parse(localStorage.getItem(LASTCALL_KEY) || "null");
+    return !!(a && a.id === id && Date.now() - a.ts < 120000);
+  } catch (e) { return false; }
+}
+function markAutoCalled(id) {
+  if (id == null || id === -1) return;
+  try { localStorage.setItem(LASTCALL_KEY, JSON.stringify({id, ts: Date.now()})); } catch (e) {}
+}
+
+function nativeCall() {
+  return (window.Capacitor && Capacitor.Plugins &&
+          Capacitor.Plugins.CallNumber) || null;
+}
+
+function loadContacts() {
+  try {
+    const a = JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]");
+    return Array.isArray(a) ? a.filter(c => c && (c.name || c.phone)) : [];
+  } catch (e) { return []; }
+}
+function saveContacts(a) {
+  vContacts = a;
+  try { localStorage.setItem(CONTACTS_KEY, JSON.stringify(a)); } catch (e) {}
+}
+function renderVictimContacts() {
+  const box = $("vContacts");
+  box.replaceChildren();
+  if (!vContacts.length) {
+    const p = document.createElement("div");
+    p.className = "small";
+    p.textContent = "No contacts saved yet.";
+    box.appendChild(p);
+    return;
+  }
+  vContacts.forEach((c, i) => {
+    const row = document.createElement("div");
+    row.className = "contactline";
+    row.innerHTML =
+      '<div style="flex:1;min-width:0"><div class="nm">' + esc(c.name || "Contact " + (i + 1)) +
+      (i === 0 ? ' <span class="tag">PRIORITY</span>' : "") + '</div>' +
+      '<div class="ph mono">' + esc(c.phone || "no number") + "</div></div>";
+    box.appendChild(row);
+  });
+}
+function showVictimScreen(armed) {
+  $("vSetup").hidden = armed;
+  $("vArmed").hidden = !armed;
+  if (armed) renderVictimContacts();
+}
+function persistForm() {
+  const rows = [["c1name", "c1phone"], ["c2name", "c2phone"]];
+  const out = [];
+  for (const [n, p] of rows) {
+    const name = $(n).value.trim(), phone = $(p).value.trim();
+    if (name || phone) out.push({name, phone});
+  }
+  return out;
+}
+$("vSave").onclick = () => {
+  const list = persistForm();
+  if (!list.length || !list[0].phone) {
+    alert("Enter the priority contact's name and phone number.");
+    return;
+  }
+  if (list[0].phone.replace(/\D/g, "").length < 4) {
+    alert("That phone number looks too short.");
+    return;
+  }
+  if (!saveServer($("srvUrl").value, $("srvState"))) {
+    alert("Enter the laptop dashboard URL (e.g. http://192.168.1.22:8000).");
+    return;
+  }
+  saveContacts(list);
+  Siren.unlock(); paintSound();
+  showVictimScreen(true);
+  fillArmed(state);
+  testServer($("srvState"));
+};
+$("vEdit").onclick = () => {
+  const c = vContacts;
+  $("srvUrl").value = API_BASE;
+  $("c1name").value = c[0] ? c[0].name : "";
+  $("c1phone").value = c[0] ? c[0].phone : "";
+  $("c2name").value = c[1] ? c[1].name : "";
+  $("c2phone").value = c[1] ? c[1].phone : "";
+  showVictimScreen(false);
+};
+$("vPreview").onclick = () => {
+  Siren.unlock(); paintSound();
+  raiseVictimAlert({prob: 0.99, alarm_prob: 0.99, event_id: -1,
+                    location: state ? state.location : "Room 1"}, true);
+};
+
+/* ---- server + native controls ---- */
+$("srvTest").onclick = () => testServer($("srvState"));
+$("cSrvSave").onclick = () => {
+  if (saveServer($("cSrvUrl").value, $("cSrvState"))) testServer($("cSrvState"));
+};
+$("vRole").onclick = () => { location.href = "?mode=contact"; };
+$("cRole").onclick = () => { location.href = "?mode=victim"; };
+
+/* ---- presentation slide remote (native volume keys call csiRemote) ---- */
+const remoteOverlay = $("remoteOverlay");
+const remoteFrame = $("remoteFrame");
+const remoteClose = $("remoteClose");
+let remoteBase = "", remoteReady = false, remoteReadyT = 0;
+function openRemote() {
+  if (remoteBase !== API_BASE) {
+    remoteFrame.src = API_BASE + "/present/remote?embed=1";
+    remoteBase = API_BASE;
+    remoteReady = false;
+  }
+  remoteOverlay.hidden = false;
+  location.hash = "remote";
+  remoteClose.hidden = true;
+  clearTimeout(remoteReadyT);
+  if (!remoteReady) {
+    remoteReadyT = setTimeout(() => {
+      if (!remoteReady) remoteClose.hidden = false;
+    }, 4000);
+  }
+}
+function closeRemote() {
+  remoteOverlay.hidden = true;
+  clearTimeout(remoteReadyT);
+  history.replaceState(null, "", location.pathname + location.search);
+}
+remoteClose.onclick = closeRemote;
+window.csiRemote = dir => {
+  if (remoteFrame.contentWindow) {
+    remoteFrame.contentWindow.postMessage({csiRemote: dir}, "*");
+  }
+};
+window.addEventListener("message", e => {
+  if (e.data && e.data.csiRemoteReady) {
+    remoteReady = true;
+    clearTimeout(remoteReadyT);
+    remoteClose.hidden = true;
+  } else if (e.data && e.data.csiRemoteClose) closeRemote();
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash !== "#remote" && !remoteOverlay.hidden) closeRemote();
+});
+// A restored #remote from a previous session must not hide the victim app
+// or swallow the volume keys. Start on the normal screen instead.
+if (location.hash === "#remote") closeRemote();
+document.querySelectorAll(".slidesBtn").forEach(b => { b.onclick = openRemote; });
+
+function paintAuto() {
+  $("vAuto").checked = autoDial;
+  $("vAutoState").textContent = autoDial ? "ON" : "OFF";
+}
+$("vAuto").onchange = () => {
+  autoDial = $("vAuto").checked;
+  localStorage.setItem(AUTO_KEY, autoDial ? "1" : "0");
+  paintAuto();
+};
+function paintBackupAuto() {
+  $("vBackupAuto").checked = backupAuto;
+  $("vBackupAutoState").textContent = backupAuto ? "ON" : "OFF";
+}
+$("vBackupAuto").onchange = () => {
+  backupAuto = $("vBackupAuto").checked;
+  localStorage.setItem(BACKUP_AUTO_KEY, backupAuto ? "1" : "0");
+  paintBackupAuto();
+};
+let toastT = 0;
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.hidden = true; }, 5000);
+}
+$("vTestCall").onclick = () => {
+  const c = vContacts[0];
+  if (!c || !c.phone) { alert("Save a priority contact first."); return; }
+  placeCall(false);
+};
+async function refreshPerm() {
+  const p = nativeCall();
+  if (!p) { $("vPerm").hidden = true; return; }
+  try {
+    const r = await p.checkPermission();
+    $("vPerm").textContent = r.granted
+      ? "Phone permission: granted" : "Enable phone permission";
+    $("vPerm").style.color = r.granted ? "var(--ok)" : "var(--warn)";
+  } catch (e) {}
+}
+$("vPerm").onclick = async () => {
+  const p = nativeCall();
+  if (!p) return;
+  try {
+    const r = await p.requestPermission();
+    $("vPerm").textContent = r.granted
+      ? "Phone permission: granted" : "Phone permission denied — enable it in Android settings";
+    $("vPerm").style.color = r.granted ? "var(--ok)" : "var(--bad)";
+  } catch (e) {
+    $("vPerm").textContent = "Permission request failed: " + e;
+  }
+};
+/* Coming back from the call screen must not reset the alert or dial again. */
+/* shortcut: an answered call ended under 15 s also triggers backup; upgrade when Android exposes call state. */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    if (!waitingForBackup) return;
+    clearTimeout(backupGuard);
+    backupGuard = setTimeout(() => { waitingForBackup = false; }, 15000);
+    return;
+  }
+  refreshPerm();
+  if (!waitingForBackup) return;
+  waitingForBackup = false;
+  clearTimeout(backupGuard);
+  const duration = Date.now() - callStartTime;
+  const backup = vContacts[1];
+  if (duration < 15000 && backupAuto && backup && backup.phone) {
+    callInFlight = false;          // the primary call screen has closed
+    showToast("Primary unavailable. Calling backup…");
+    placeCall(false, null, backup);
+  }
+});
+function fillArmed(d) {
+  if (!d) return;
+  $("vConf").textContent = "Confidence " + pct(d.prob);
+  $("vNote").textContent = d.err ? d.err
+    : (!d.ready ? "waiting for a full 2 s window…"
+      : (d.prob > ACK_HOLD ? "high confidence — watch this screen" : "no fall detected"));
+}
+function victimTick(d, prob) {
+  fillArmed(d);
+  if (d.alarm && d.event_id !== vDismissed) {
+    raiseVictimAlert(d, false);
+  }
+}
+function raiseVictimAlert(d, preview) {
+  const c = vContacts[0];
+  const name = c ? (c.name || "emergency contact") : "emergency contact";
+  $("vAlertProb").textContent = pct(d.alarm_prob || d.prob);
+  $("vAlertWho").textContent = c ? "Call " + name : "No contact saved — tap Edit contacts";
+  $("vCallSub").textContent = c
+    ? name + (c.phone ? " · " + c.phone : "")
+    : "add a contact first";
+  $("vAlertNote").textContent = c
+    ? "Tap CALL to dial. The contact app is notified at the same moment."
+    : "Go back and save a contact so this button can dial.";
+  $("vCall").disabled = !c || !c.phone;
+  if (!vLatched) {
+    vLatched = true;
+    vCalledAt = null;
+    $("vCall").style.filter = "";
+    $("vAlert").hidden = false;
+    document.body.classList.add("lock");
+    Siren.start(0.18);
+    vibrate([700, 250, 700, 250, 700]);
+    if (!Siren.ready()) {
+      $("vAlertNote").textContent = "Tap the screen once to let the browser "
+        + "play the siren, then CALL.";
+    }
+    if (d.event_id !== -1 && d.event_id > vDismissed) vDismissed = d.event_id;
+    if (!preview && IS_NATIVE && autoDial && c && c.phone &&
+        !autoCalledRecently(d.event_id)) {
+      $("vAlertNote").textContent = "Auto-calling " + name + " in 2 s — tap I'm OK to cancel.";
+      autoCallTimer = setTimeout(() => placeCall(true, d.event_id), 2000);
+    }
+  }
+  if (!preview && d.event_id !== -1) vDismissed = Math.max(vDismissed, d.event_id);
+}
+function closeVictimAlert() {
+  clearTimeout(autoCallTimer);
+  autoCallTimer = 0;
+  waitingForBackup = false;
+  clearTimeout(backupGuard);
+  $("vAlert").hidden = true;
+  vLatched = false;
+  Siren.stop();
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  document.body.classList.remove("lock");
+}
+$("vOk").onclick = () => {
+  closeVictimAlert();
+  if (state) vDismissed = Math.max(vDismissed, state.event_id || 0);
+};
+function placeCall(auto, eventId, target) {
+  if (callInFlight) return;
+  clearTimeout(autoCallTimer);
+  autoCallTimer = 0;
+  const c = target || vContacts[0];
+  if (!c || !c.phone) return;
+  if (auto) markAutoCalled(eventId);
+  callInFlight = true;
+  Siren.stop();                      // the call screen owns the audio from here
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  const number = c.phone.replace(/[^\d+]/g, "");
+  // Ack first, with keepalive: the dialer may background this page at once.
+  try {
+    fetch(api("/api/victim/acknowledge"), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({contact_name: c.name || "", phone: c.phone}),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (e) {}
+  vCalledAt = new Date().toLocaleTimeString();
+  $("vAlertWho").textContent = (auto ? "Auto-calling " : "Calling ") +
+    (c.name || "your contact") + "…";
+  $("vAlertNote").textContent = "Call sent at " + vCalledAt +
+    ". The contact app shows this in its dispatch log.";
+  if (auto && backupAuto && vContacts[1] && vContacts[1].phone) {
+    callStartTime = Date.now();
+    waitingForBackup = true;
+    clearTimeout(backupGuard);
+  }
+  const plugin = nativeCall();
+  if (!plugin) {
+    callInFlight = false;
+    location.href = "tel:" + number;
+    return;
+  }
+  plugin.callNumber({number, bypassAppChooser: true}).then(() => {
+    callInFlight = false;
+  }, err => {
+    callInFlight = false;
+    $("vAlertNote").textContent = "Native call failed (" +
+      (err && err.message ? err.message : err) + ") — opening the dialer.";
+    location.href = "tel:" + number;
+  });
+}
+$("vCall").onclick = () => placeCall(false);
+
+/* ================= CONTACT ================= */
+let logSig = "", contactAlarmId = null, contactHideT = 0;
+const HOLD_MS = 14000;
+
+function contactTick(d, prob) {
+  $("cProb").textContent = d.ready ? pct(prob) : "—";
+  $("cBar").style.width = (d.ready ? Math.max(2, Math.min(100, prob * 100)) : 0) + "%";
+  $("cProb").style.color = !d.ready ? "var(--muted)"
+    : prob > 0.8 ? "var(--bad)" : prob > 0.5 ? "var(--warn)" : "var(--fg)";
+  $("cLoc").textContent = "Location: " + (d.location || "Room 1");
+  $("cSim").hidden = !d.sim;
+  $("cMeta").textContent = d.err ? d.err
+    : (!d.ready ? "waiting for a full 2 s window…"
+      : (d.alarm ? "fall detected — alerting"
+        : "threshold " + Number(d.thr || 0).toFixed(2) + " · " + (d.model ? "RF model loaded" : "model missing")));
+  renderLog(d);
+  if (d.alarm && d.event_id !== contactAlarmId) raiseContactAlarm(d);
+  if (!$("cAlarm").hidden) {
+    // The victim may tap CALL while this overlay is up: say so at once.
+    const evs = Array.isArray(d.events) ? d.events : [];
+    const ev = evs[evs.length - 1];
+    if (ev && ev.id === contactAlarmId && ev.ack &&
+        (ev.ack.contact_name || ev.ack.phone)) {
+      $("cAlarmStatus").textContent =
+        "Victim calling " + (ev.ack.contact_name || "contact") + "…";
+      $("cAlarmNote").textContent = "Call placed at " + (ev.ack.time || "—") +
+        " · the dispatch log keeps this event.";
+    }
+  }
+}
+
+function renderLog(d) {
+  const evs = Array.isArray(d.events) ? d.events : [];
+  const sig = d.alarm + "|" + d.event_id + "|" + evs.map(e =>
+    e.id + ":" + (e.ack ? e.ack.ts : 0) + ":" + e.prob).join(",");
+  if (sig === logSig) return;      // 5 Hz: only touch the DOM on a change
+  logSig = sig;
+  const box = $("cLog");
+  if (!evs.length) {
+    box.innerHTML = '<div class="empty">No falls recorded. Monitoring…</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const ev of evs.slice().reverse()) {
+    const acked = !!(ev.ack && (ev.ack.contact_name || ev.ack.phone));
+    const live = !acked && d.alarm && ev.id === d.event_id;
+    const el = document.createElement("div");
+    el.className = "event" + (acked ? " acked" : "") + (live ? " live" : "");
+    const status = acked
+      ? "Victim calling " + esc(ev.ack.contact_name || "contact") +
+        (ev.ack.phone ? " · " + esc(ev.ack.phone) : "") +
+        (ev.ack.time ? " at " + esc(ev.ack.time) : "")
+      : "Alerting Victim App…";
+    el.innerHTML =
+      '<div class="row spread"><span class="etime">Fall Detected at ' +
+        esc(ev.time || "—") + '</span><span class="eprob mono">' +
+        pct(ev.prob) + "</span></div>" +
+      '<div class="eline">Location: ' + esc(ev.location || d.location || "—") + "</div>" +
+      '<div class="eline">Confidence: ' + pct(ev.prob) + "</div>" +
+      '<div class="estatus">Status: ' + status + "</div>";
+    frag.appendChild(el);
+  }
+  box.replaceChildren(frag);
+}
+
+function raiseContactAlarm(d) {
+  contactAlarmId = d.event_id;
+  $("cAlarmProb").textContent = pct(d.alarm_prob || d.prob);
+  $("cAlarmLoc").textContent = "Location: " + (d.location || "Room 1");
+  $("cAlarmStatus").textContent = "Alerting Victim App…";
+  $("cAlarm").classList.remove("silent");
+  $("cAlarm").hidden = false;
+  document.body.classList.add("lock");
+  Siren.start(0.18);
+  vibrate([700, 250, 700, 250, 700]);
+  if (!Siren.ready()) {
+    $("cAlarmNote").textContent = "Tap the screen once to allow the siren.";
+  }
+  clearTimeout(contactHideT);
+  contactHideT = setTimeout(() => hideContactAlarm(true), HOLD_MS);
+}
+function hideContactAlarm(silence) {
+  $("cAlarm").hidden = true;
+  document.body.classList.remove("lock");
+  clearTimeout(contactHideT);
+  if (silence) Siren.stop();
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+}
+$("cSilence").onclick = () => { Siren.stop(); $("cAlarm").classList.add("silent"); };
+
+/* ---------------- hidden calibration stopwatch ---------------- */
+const SW_HOLD_MS = 1500;
+const SW_AUTOSAVE_MS = 2000;
+const sw = {running: false, raf: 0, t0: 0, elapsed: 0, startWall: 0, stopWall: 0};
+let swSaveT = 0;
+const swEls = {modal: $("swModal"), time: $("swTime"), msg: $("swMsg"),
+               toggle: $("swToggle"), save: $("swSave")};
+
+/* Hidden mute: tap the modal title. Bright title = all siren audio silenced. */
+function paintSilent() {
+  $("swTitle").classList.toggle("silent", silentAll);
+}
+function setServerMute(m) {
+  fetch(api("/api/dev/mute"), {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({mute: m}),
+  }).catch(() => {});
+}
+$("swTitle").onclick = () => {
+  silentAll = !silentAll;
+  localStorage.setItem(SILENT_KEY, silentAll ? "1" : "0");
+  paintSilent();
+  if (silentAll) Siren.stop();
+  setServerMute(silentAll);   // also silences the laptop + Dev-tab sims
+};
+
+function swFmt(ms) {
+  const cs = Math.floor(ms / 10) % 100;
+  const s = Math.floor(ms / 1000) % 60;
+  const m = Math.floor(ms / 60000);
+  return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") +
+    "." + String(cs).padStart(2, "0");
+}
+function swPaint() {
+  swEls.time.textContent = swFmt(sw.elapsed);
+  swEls.toggle.textContent = sw.running ? "Stop" : "Start";
+}
+function swTick() {
+  if (!sw.running) return;
+  sw.elapsed = performance.now() - sw.t0;
+  swPaint();
+  sw.raf = requestAnimationFrame(swTick);
+}
+function swStart() {
+  if (sw.running) return;
+  clearTimeout(swSaveT);
+  swSaveT = 0;
+  sw.t0 = performance.now() - sw.elapsed;
+  sw.running = true;
+  if (!sw.startWall) sw.startWall = Date.now() / 1000;
+  sw.stopWall = 0;
+  swEls.msg.classList.remove("ok");
+  swEls.msg.textContent = "";
+  swTick();
+}
+function swStop() {
+  if (!sw.running) return;
+  sw.running = false;
+  cancelAnimationFrame(sw.raf);
+  sw.elapsed = performance.now() - sw.t0;
+  sw.stopWall = Date.now() / 1000;
+  swPaint();
+  // Hidden trigger: Stop also fakes a fall through the server's alert path.
+  simulateFall();
+  // Save 2 s later: the 2 s RF window has its post-impact packets and the
+  // 3.5 s baseline is still inside the 1200-packet live ring buffer.
+  clearTimeout(swSaveT);
+  swSaveT = setTimeout(saveCalibration, SW_AUTOSAVE_MS);
+  swEls.msg.classList.remove("ok");
+  swEls.msg.textContent = "Auto-saving in " + (SW_AUTOSAVE_MS / 1000) + " s…";
+}
+function swReset() {
+  clearTimeout(swSaveT);
+  swSaveT = 0;
+  sw.running = false;
+  cancelAnimationFrame(sw.raf);
+  sw.elapsed = 0;
+  sw.startWall = sw.stopWall = 0;
+  swEls.msg.classList.remove("ok");
+  swEls.msg.textContent = "";
+  swPaint();
+}
+function openStopwatch() {
+  swReset();
+  swEls.modal.hidden = false;
+}
+function closeStopwatch() {
+  clearTimeout(swSaveT);
+  swSaveT = 0;
+  sw.running = false;
+  cancelAnimationFrame(sw.raf);
+  swEls.modal.hidden = true;
+}
+async function saveCalibration() {
+  clearTimeout(swSaveT);
+  swSaveT = 0;
+  if (swEls.save.disabled) return;
+  swEls.msg.classList.remove("ok");
+  if (sw.running) { swEls.msg.textContent = "Stop the stopwatch first"; return; }
+  if (!sw.startWall || !sw.stopWall) {
+    swEls.msg.textContent = "Start and stop the stopwatch first";
+    return;
+  }
+  swEls.save.disabled = true;
+  swEls.msg.textContent = "Saving…";
+  try {
+    const r = await fetch(api("/api/calibrate/stopwatch"), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({t_start: sw.startWall, t_stop: sw.stopWall,
+                            t_save: Date.now() / 1000}),
+    });
+    const j = await r.json();
+    if (!j.ok) { swEls.msg.textContent = j.reason || "Calibration failed"; return; }
+    sw.startWall = sw.stopWall = 0;   // next Start begins a fresh measurement
+    sw.elapsed = 0;
+    swPaint();
+    swEls.msg.textContent = "Saved · threshold " + Number(j.threshold).toFixed(2);
+    swEls.msg.classList.add("ok");
+  } catch (e) {
+    swEls.msg.textContent = "Server unreachable — check the laptop URL";
+  } finally {
+    swEls.save.disabled = false;
+  }
+}
+swEls.toggle.onclick = () => { sw.running ? swStop() : swStart(); };
+$("swReset").onclick = () => swReset();
+$("swClose").onclick = () => closeStopwatch();
+swEls.save.onclick = () => saveCalibration();
+
+/* Secret access: hold the victim title for 1.5 s (no native context menu). */
+(function wireStopwatchTrigger() {
+  const el = document.querySelector("#victim .brand");
+  if (!el) return;
+  let holdT = 0;
+  const cancel = () => { clearTimeout(holdT); holdT = 0; };
+  el.addEventListener("pointerdown", e => {
+    if (e.button != null && e.button !== 0) return;
+    cancel();
+    holdT = setTimeout(() => { holdT = 0; openStopwatch(); }, SW_HOLD_MS);
+  });
+  el.addEventListener("pointerup", cancel);
+  el.addEventListener("pointercancel", cancel);
+  el.addEventListener("pointerleave", cancel);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+})();
+
+/* ---------------- boot ---------------- */
+(function boot() {
+  paintSound();
+  paintSilent();
+  $("srvUrl").value = API_BASE;
+  $("cSrvUrl").value = API_BASE;
+  $("vSrvNow").textContent = "Server: " + API_BASE;
+  paintAuto();
+  paintBackupAuto();
+  if (!IS_NATIVE) {
+    // Browser PWA: no native dialer, no runtime permission.
+    $("vPerm").hidden = true;
+    $("vAutoRow").hidden = true;
+  } else {
+    const p = nativeCall();
+    if (p && p.keepScreenOn) p.keepScreenOn().catch(() => {});
+    refreshPerm();
+  }
+  if (qs.get("stopwatch") === "1") openStopwatch();
+  if (MODE === "victim") {
+    $("victim").hidden = false;
+    vContacts = loadContacts();
+    if (vContacts.length) {
+      $("c1name").value = vContacts[0].name || "";
+      $("c1phone").value = vContacts[0].phone || "";
+      if (vContacts[1]) {
+        $("c2name").value = vContacts[1].name || "";
+        $("c2phone").value = vContacts[1].phone || "";
+      }
+      showVictimScreen(true);
+    } else {
+      showVictimScreen(false);
+    }
+  } else if (MODE === "contact") {
+    $("contact").hidden = false;
+  } else {
+    $("pick").hidden = false;
+    return;   // no stream on the picker: nothing to watch yet
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# Local environment / secrets
+.env
+*.key
+mobile_apk/android/local.properties
+
+# Vendor SDKs and dependency trees (not ours)
+esp-idf/
+esp-csi/
+.venv/
+node_modules/
+mobile_apk/node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Bulk data kept out of git — see DATA_MANIFEST.txt
+dataset/
+captures/
+RECORDINGS/
+stat_fall_captures/
+models/
+mobile_apk_backup_*/
+.fix_tmp/
+.commandcode/
+.freebuff/
+
+# Generated binaries, archives and duplicate large HTML
+*.log
+*.jsonl
+*.jsonl.*
+*.joblib
+bun.lock
+package.json
+*.rar
+*.tar.gz
+*.mp3
+*.apk
+*.aab
+base.html
+WiFi_CSI_Fall_Detection_Presentation.backup.html
+mobile_apk/android/app/build/
+mobile_apk/android/.gradle/
+mobile_apk/android/capacitor-cordova-android-plugins/build/

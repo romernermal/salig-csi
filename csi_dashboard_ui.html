@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>CSI Dashboard</title>
+<style>
+:root{
+  --bg:#0e1015;--card:#171a21;--fg:#e8eaed;--btn:#252a34;--brd:#2a303c;
+  --muted:#98a2b3;--sel:#22314a;--inp:#0e1015;--acc:#0a84ff;
+  --ok:#3fb950;--warn:#d29922;--bad:#f85149;--h:46px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:1500px;margin:0 auto;padding:12px}
+[hidden]{display:none!important}
+h1{font-size:20px;font-weight:650;margin:0}
+h2{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 10px}
+.small{font-size:12.5px;color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1 1 130px}
+.grid{display:grid;gap:12px;align-items:start;min-width:0}
+.grid2{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:14px;
+  padding:14px;min-width:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 30px -24px rgba(0,0,0,.6)}
+a{color:#7dd3fc}
+
+/* ---------- top bar ---------- */
+.top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:4px}
+.brand{display:flex;gap:10px;align-items:center;margin-right:auto}
+.logo{font-size:26px;line-height:1}
+.pills{display:flex;gap:7px;flex-wrap:wrap}
+.pill{font-size:12.5px;font-weight:700;letter-spacing:.05em;padding:7px 11px;
+  border-radius:999px;background:var(--btn);color:var(--muted);
+  border:1px solid var(--brd);white-space:nowrap}
+.pill.ok{background:rgba(63,185,80,.14);color:var(--ok);border-color:rgba(63,185,80,.4)}
+.pill.warn{background:rgba(210,153,34,.16);color:var(--warn);border-color:rgba(210,153,34,.45)}
+.pill.bad{background:rgba(248,81,73,.18);color:var(--bad);border-color:rgba(248,81,73,.45)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;
+  margin-right:6px;background:var(--muted)}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.bad{background:var(--bad)}
+.dot.warn{background:var(--warn)}
+
+/* ---------- tabs ---------- */
+.tabs{position:sticky;top:0;z-index:20;display:grid;
+  grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 12px;
+  max-width:1500px;margin:0 auto;background:var(--bg);
+  border-bottom:1px solid var(--brd)}
+.tab{font:600 15px/1 system-ui;padding:14px 8px;min-height:48px;
+  border:1px solid var(--brd);border-radius:12px;background:var(--btn);
+  color:var(--fg);cursor:pointer;transition:background .15s}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+
+/* ---------- controls ---------- */
+button{font:600 15px/1 system-ui;border:1px solid transparent;border-radius:11px;
+  padding:0 14px;min-height:var(--h);background:var(--btn);color:var(--fg);
+  cursor:pointer;transition:filter .15s,background .15s;touch-action:manipulation}
+button:hover{filter:brightness(1.15)}
+button:active{transform:scale(.985)}
+button:disabled{opacity:.38;cursor:default;transform:none}
+button.ghost{background:transparent;border-color:var(--brd)}
+button.primary{background:var(--acc);color:#fff}
+button.danger{background:#8e2b26;color:#fff}
+button.good{background:#1f7a39;color:#fff}
+button.big{min-height:56px;font-size:16px}
+button.icon{min-width:var(--h);padding:0 10px;font-size:16px}
+input,select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--brd);background:var(--inp);color:var(--fg);
+  font:16px system-ui} /* 16px keeps iOS from zooming on focus */
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:12.5px;
+  color:var(--muted);min-width:0}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;
+  background:var(--btn);color:var(--fg);border-radius:8px;padding:8px 10px;
+  user-select:none;min-height:38px}
+.chk input{width:16px;height:16px;min-height:0;padding:0;accent-color:var(--acc)}
+.toggles{display:flex;flex-wrap:wrap;gap:6px}
+#btnMark.marking{background:var(--bad);border-color:var(--bad);color:#fff;
+  animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+
+/* ---------- record ---------- */
+.timer{font:700 clamp(42px,9vw,64px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  text-align:center;letter-spacing:-.02em;padding:6px 0 2px}
+#timerLab,#recInfo{text-align:center}
+#recInfo{min-height:20px;margin:6px 0 12px;overflow-wrap:anywhere}
+#connInfo{margin-top:8px;overflow-wrap:anywhere}
+
+/* ---------- canvases ---------- */
+canvas{display:block;width:100%;background:#000;border-radius:10px;
+  border:1px solid var(--brd)}
+#liveCv{height:clamp(200px,32vh,300px)}
+#pktCv{height:130px;margin-top:8px}
+#wfCv{height:clamp(260px,50vh,440px)}
+#plotCv{height:clamp(200px,32vh,300px)}
+.scale{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.scale i{display:block;width:84px;height:8px;border-radius:4px;
+  background:linear-gradient(90deg,#00040c,#062a6e,#0a7ea4,#22b573,#e0c020,#fffbe6)}
+
+/* ---------- library ---------- */
+#libList{overflow:auto;max-height:62vh;margin:0 -4px}
+.file{display:flex;gap:8px;align-items:center;padding:8px 4px;
+  border-top:1px solid var(--brd);cursor:pointer}
+#libList .file:first-child{border-top:0}
+.file:hover{background:var(--sel)}
+.file.sel{background:var(--sel);border-radius:8px}
+.finfo{flex:1;min-width:0}
+.fname{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.fsub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.facts{display:flex;gap:4px;flex-shrink:0}
+.facts button{min-width:44px;min-height:44px;padding:0 8px;font-size:15px}
+.facts .danger{background:transparent;color:var(--bad);border-color:rgba(248,81,73,.35)}
+#plotInfo{margin-top:8px;overflow-wrap:anywhere}
+
+/* ---------- fall alert ---------- */
+#tab-fall{padding:0;display:flex;flex-direction:column;
+  min-height:calc(100vh - 132px);min-height:calc(100svh - 132px)}
+.fallstage{flex:1 1 auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(8px,1.6vh,20px);text-align:center;padding:clamp(18px,4vw,60px);
+  background:#08230f;color:#c8f7d4;border-top:1px solid rgba(63,185,80,.4);
+  border-bottom:1px solid rgba(63,185,80,.4);transition:background .15s,color .15s}
+.fallstage.alert{background:#8c0d0d;color:#fff;
+  animation:fallflash .7s steps(1,end) infinite}
+@keyframes fallflash{50%{background:#ff1f1f;color:#1a0000}}
+.fallstate{font:800 clamp(46px,11.5vw,168px)/1 system-ui;letter-spacing:.01em;
+  text-transform:uppercase;margin:0;text-shadow:0 0 40px rgba(0,0,0,.35)}
+.fallconf{font:700 clamp(20px,4.4vw,54px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.02em}
+.fallsub{font:600 clamp(12px,1.5vw,18px)/1.45 system-ui;opacity:.82;
+  max-width:70ch;overflow-wrap:anywhere}
+.fallctl{padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+  max-width:820px;margin:0 auto}
+.fallctl input[type=range]{min-height:44px;padding:0;border:0;background:transparent}
+.fallctl .val{font:700 24px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  min-width:4ch;text-align:right}
+
+/* ---------- dev ---------- */
+.moblinks{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mobrow{background:var(--inp);border:1px solid var(--brd);border-radius:10px;
+  padding:10px 12px;min-width:0}
+.mobrow a{display:block;font-size:12.5px;overflow-wrap:anywhere;margin-top:3px}
+#simInfo{margin-top:10px}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));
+  transform:translate(-50%,20px);max-width:min(680px,92vw);z-index:50;
+  background:#232a35;border:1px solid var(--brd);border-radius:12px;
+  padding:12px 16px;font-size:14px;text-align:center;opacity:0;
+  pointer-events:none;transition:opacity .2s,transform .2s;
+  box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- phone ---------- */
+@media(max-width:560px){
+  .grid2{grid-template-columns:1fr}
+  .tabs{grid-template-columns:repeat(3,1fr);gap:5px}
+  .tab{font-size:13.5px;padding:12px 4px}
+}
+
+/* ---------- desktop ---------- */
+@media(min-width:980px){
+  .wrap{padding:16px}
+  .grid.rec{grid-template-columns:1fr 1fr}
+  .grid.live{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+  .grid.live .wide{grid-column:1/-1}
+  .grid.lib{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+  .grid.dev{grid-template-columns:1fr 1fr}
+  #wfCv{height:470px}
+  .fld{margin-bottom:0}
+}
+</style>
+</head>
+<body>
+
+<audio id="alarmAudio" src="/alarm.mp3" preload="auto"></audio>
+
+<header class="wrap top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">📡</span>
+    <div>
+      <h1>CSI Dashboard</h1>
+      <div class="small mono"><span class="dot bad" id="connDot"></span><span id="connText">connecting…</span></div>
+    </div>
+  </div>
+  <div class="pills">
+    <a class="pill" href="/present" target="_blank" rel="noopener"
+       style="text-decoration:none" title="Open the LAN presentation deck">▶ Present</a>
+    <span class="pill" id="fallPill">RF —</span>
+  </div>
+  <div class="small mono" id="stats">—</div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab on" data-tab="record" role="tab" aria-selected="true">Record</button>
+  <button class="tab" data-tab="live" role="tab" aria-selected="false">Live</button>
+  <button class="tab" data-tab="fall" role="tab" aria-selected="false">Fall Alert</button>
+  <button class="tab" data-tab="library" role="tab" aria-selected="false">Library</button>
+  <button class="tab" data-tab="dev" role="tab" aria-selected="false">Dev</button>
+</nav>
+
+<main>
+<!-- ================= RECORD ================= -->
+<section id="tab-record" class="pane wrap" role="tabpanel">
+  <div class="grid rec">
+
+    <div class="card">
+      <h2>Session</h2>
+      <div class="timer" id="countdown">--</div>
+      <div class="small" id="timerLab">idle</div>
+      <div class="small" id="recInfo"></div>
+      <div class="row">
+        <button id="btnRec" class="primary big grow">● Record</button>
+        <button id="btnStop" class="danger big grow">■ Stop</button>
+        <button id="btnMark" class="ghost big grow">◎ Mark</button>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="fld">Label<input id="label" value="walk" autocomplete="off"></label>
+        <label class="fld">Note<input id="note" placeholder="desk-30cm, quiet…" autocomplete="off"></label>
+        <label class="fld">Timer, s (0 = manual)<input id="timer" inputmode="numeric" value="15"></label>
+        <label class="fld">Walk-away start, s<input id="preroll" inputmode="numeric" value="5"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Connection</h2>
+      <div class="fld">Serial port — the RX board stays on the laptop
+        <div class="row">
+          <select id="portSel" class="grow"></select>
+          <button id="btnPorts" class="ghost icon" title="Rescan ports">↻</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnConnect" class="primary grow">Connect</button>
+        <button id="btnDisconnect" class="ghost grow">Disconnect</button>
+      </div>
+      <div class="small" id="connInfo">Replug the RX board, then ↻. Windows: allow Python on Private networks.</div>
+    </div>
+
+    <div class="card">
+      <h2>Calibrate · 15 s quiet</h2>
+      <button id="btnCal" class="ghost" style="width:100%">Calibrate thresholds</button>
+      <div class="small" id="calInfo" style="margin-top:8px">—</div>
+      <div id="calBox" hidden style="margin-top:10px">
+        <div class="grid2">
+          <label class="fld">Mean threshold<input id="calThr" inputmode="decimal"></label>
+          <label class="fld">Fast threshold<input id="calFast" inputmode="decimal"></label>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="calBase" checked> also set as ★ baseline</label>
+        <div class="row" style="margin-top:10px">
+          <button id="btnCalAccept" class="good grow">Accept</button>
+          <button id="btnCalDiscard" class="ghost grow">Discard</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= LIVE ================= -->
+<section id="tab-live" class="pane wrap" role="tabpanel" hidden>
+  <div class="grid live">
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Live trace · rad²</h2>
+        <div class="small mono" id="traceInfo">—</div>
+      </div>
+      <canvas id="liveCv" style="margin-top:10px"></canvas>
+      <canvas id="pktCv" hidden></canvas>
+      <div class="row" style="margin-top:10px">
+        <button id="btnPause" class="ghost grow">Pause</button>
+        <button id="btnSnap" class="ghost grow">Snapshot PNG</button>
+      </div>
+      <div class="toggles" style="margin-top:10px">
+        <label class="chk"><input type="checkbox" id="sMean" checked>mean</label>
+        <label class="chk"><input type="checkbox" id="sMax" checked>max</label>
+        <label class="chk"><input type="checkbox" id="sFast" checked>fast</label>
+        <label class="chk"><input type="checkbox" id="sAmp" checked>amp</label>
+        <label class="chk"><input type="checkbox" id="sThr" checked>thr</label>
+        <label class="chk"><input type="checkbox" id="sBase" checked>base</label>
+        <label class="chk"><input type="checkbox" id="sPacket">packet</label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="fld" style="max-width:190px">Live rate (draw Hz)
+          <select id="drawHz">
+            <option value="1">1 Hz — battery saver</option>
+            <option value="2">2 Hz</option>
+            <option value="4">4 Hz</option>
+            <option value="10">10 Hz — smooth</option>
+          </select>
+        </label>
+        <span class="small">server throttle; recording speed is unchanged</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Waterfall · amplitude</h2>
+        <div class="small mono" id="wfInfo">waiting for data</div>
+      </div>
+      <canvas id="wfCv" style="margin-top:10px"></canvas>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <div class="small">newest at top · <span id="wfBins">—</span> subcarriers</div>
+        <div class="scale"><span>6 dB</span><i></i><span>36 dB</span></div>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <h2>Display</h2>
+      <div class="row" style="justify-content:space-between">
+        <label class="chk"><input type="checkbox" id="autoMark">auto-mark motion</label>
+        <span class="small">Fall verdict: Random Forest — open the Fall Alert tab</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= FALL ALERT ================= -->
+<section id="tab-fall" class="pane" role="tabpanel" hidden>
+  <div id="fallStage" class="fallstage">
+    <div class="fallsub" id="fallKicker">Random-forest fall monitor · 2 s window · 5 Hz</div>
+    <div class="fallstate" id="fallState">SYSTEM ARMED</div>
+    <div class="fallconf" id="fallConf">Confidence —</div>
+    <div class="fallsub" id="fallNote">waiting for the first full window…</div>
+  </div>
+  <div class="fallctl">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <label class="fld" style="flex:1 1 auto">Alert threshold — lower = more sensitive
+        <input id="fallThr" type="range" min="0.05" max="0.95" step="0.01" value="0.5">
+      </label>
+      <div class="val mono" id="fallThrVal">0.50</div>
+      <button id="btnAutoCal" class="ghost">Calibrate with 1 Fall</button>
+    </div>
+    <div class="small" id="fallHint">Green = armed, no fall. Red = the forest scored the last 2 s above the threshold.</div>
+  </div>
+</section>
+
+<!-- ================= DEV ================= -->
+<section id="tab-dev" class="pane wrap" role="tabpanel" hidden>
+  <div class="grid dev">
+
+    <div class="card">
+      <h2>Simulate</h2>
+      <p class="small" style="margin-top:0">Fakes a 0.99-confidence fall for
+        10 s through the same state the Random Forest writes, so the phone apps
+        and the Fall Alert screen react with nobody falling.</p>
+      <button id="btnSimFall" class="danger big" style="width:100%">
+        Simulate Fall (10 s)
+      </button>
+      <button id="btnMute" class="ghost" style="width:100%;margin-top:8px">
+        Mute All Alarms
+      </button>
+      <div class="small mono" id="simInfo">idle</div>
+      <div class="small mono" id="muteInfo">siren armed · 5 s per fall</div>
+    </div>
+
+    <div class="card">
+      <h2>Phone apps — same WiFi</h2>
+      <div class="small">Open on the phones. They talk to this server, so no IP
+        setup is needed on the phone.</div>
+      <div id="mobLinks" class="moblinks"><div class="small">loading…</div></div>
+      <label class="fld" style="margin-top:14px">Location shown in the dispatch log
+        <input id="locInp" maxlength="60" placeholder="Room 1">
+      </label>
+      <button id="btnLoc" class="ghost" style="width:100%">Save location</button>
+    </div>
+
+    <div class="card">
+      <h2>Victim status</h2>
+      <div class="small" id="ackInfo">no acknowledgement yet</div>
+      <div class="small mono" id="mobileInfo" style="margin-top:8px">—</div>
+      <p class="hint small" style="margin-top:12px">The contact app logs one row
+        per fall: time, location, confidence, then the victim's call.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= LIBRARY ================= -->
+<section id="tab-library" class="pane wrap" role="tabpanel" hidden>
+  <div class="grid lib">
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Captures</h2>
+        <div class="row">
+          <span class="small mono" id="libCount">—</span>
+          <button id="btnLib" class="ghost icon" title="Refresh list">↻</button>
+        </div>
+      </div>
+      <div id="libList"><div class="small">loading…</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Preview</h2>
+      <canvas id="plotCv"></canvas>
+      <div class="small" id="plotInfo">pick a capture from the list</div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnPlotBase" class="ghost grow">vs ★ baseline</button>
+        <button id="btnPlotPng" class="ghost grow">Download PNG</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SHOW = ["mean","max","fast","amp","thr","base","packet"];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const C = {bg:"#000",grid:"#23262e",txt:"#8b95a5",mean:"#4da3ff",
+           max:"#ffa028",fast:"#c678dd",amp:"#3fb950",
+           thr:"#f85149",base:"#8b95a5"};
+
+async function api(p, o) {
+  const r = await fetch(p, {cache:"no-store", ...o});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+const post = (p, b) => api(p, {method:"POST",
+  headers:{"Content-Type":"application/json"}, body:JSON.stringify(b || {})});
+
+let toastT = 0;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove("on"), 2800);
+}
+
+/* ---------------- tabs ---------------- */
+let tab = "record";
+function showTab(name) {
+  tab = name;
+  for (const b of document.querySelectorAll(".tab")) {
+    const on = b.dataset.tab === name;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  }
+  for (const p of document.querySelectorAll(".pane")) p.hidden = p.id !== "tab-" + name;
+  try { localStorage.setItem("csi_dash_tab", name); } catch (e) {}
+  if (name === "live") { drawLive(); drawWf(); }
+  if (name === "library") { refreshLib().catch(e => toast(e.message)); }
+  if (name === "dev") devStart(); else devStop();
+  // CPU handover: while Fall Alert (or Dev, which shows no charts) owns the
+  // screen the server stops computing/pushing trace + waterfall frames, so
+  // the RF loop gets the core.
+  post("/api/focus", {charts: name !== "fall" && name !== "dev"})
+    .catch(() => {});
+}
+for (const b of document.querySelectorAll(".tab"))
+  b.onclick = () => showTab(b.dataset.tab);
+
+/* ---------------- canvas helpers ---------------- */
+function surf(cv) {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * dpr));
+  const h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {c, W:r.width, H:r.height};
+}
+
+function drawSeries(cv, s) {
+  // s: {mean,max,fast,amp,thr,fast_thr,base,spans:[[i0,i1]],show}
+  const {c, W, H} = surf(cv);
+  if (W < 80 || H < 70) return;
+  const L = 46, R = 10, T = 14, B = 22;
+  const show = s.show || {mean:1, max:1, fast:1, thr:1};
+  c.fillStyle = C.bg;
+  c.fillRect(0, 0, W, H);
+  const n = Math.max((s.mean || []).length, (s.max || []).length,
+                     (s.fast || []).length, (s.amp || []).length);
+  if (!n) {
+    c.fillStyle = C.txt; c.font = "13px system-ui";
+    c.fillText("no data yet", L, T + 16);
+    return;
+  }
+  const series = [];
+  if (show.mean && s.mean) series.push([s.mean, C.mean, 2]);
+  if (show.max && s.max) series.push([s.max, C.max, 1.4]);
+  if (show.fast && s.fast) series.push([s.fast, C.fast, 1.4]);
+  if (show.amp && s.amp) series.push([s.amp, C.amp, 1.5, [6, 4]]);
+  let mx = 1e-6;
+  for (const [a] of series) for (const v of a) if (v > mx) mx = v;
+  if (show.thr && s.thr) mx = Math.max(mx, s.thr * 1.25);
+  if (show.thr && s.fast_thr) mx = Math.max(mx, s.fast_thr * 1.05);
+  if (show.base && s.base != null) mx = Math.max(mx, s.base * 1.15);
+  mx = mx > 0 ? mx : 1;
+  const X = i => L + i * (W - L - R) / Math.max(1, n - 1);
+  const Y = v => H - B - (v / mx) * (H - T - B);
+  c.strokeStyle = C.grid; c.lineWidth = 1;
+  c.fillStyle = C.txt; c.font = "11px system-ui"; c.textAlign = "right";
+  for (let g = 0; g <= 4; g++) {
+    const v = mx * g / 4, y = Y(v);
+    c.beginPath(); c.moveTo(L, y); c.lineTo(W - R, y); c.stroke();
+    c.fillText(v >= 10 ? v.toFixed(0) : v.toFixed(1), L - 6, y + 4);
+  }
+  c.textAlign = "left";
+  if (s.spans && s.spans.length) {
+    c.fillStyle = "rgba(63,185,80,.18)";
+    for (const [a, b] of s.spans) {
+      if (b < 0) continue;                       // span ended before the window
+      const x0 = X(Math.max(0, Math.min(n - 1, a)));
+      const x1 = X(Math.max(0, Math.min(n - 1, b)));
+      if (x1 > L && x0 < W - R)
+        c.fillRect(Math.max(L, x0), T, Math.max(2, Math.min(W - R, x1) - Math.max(L, x0)), H - T - B);
+    }
+  }
+  const line = (a, col, w, dash) => {
+    if (!a || !a.length) return;
+    c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []);
+    c.beginPath();
+    for (let i = 0; i < a.length; i++) {
+      const x = X(i), y = Y(a[i]);
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.stroke();
+    c.setLineDash([]);
+  };
+  for (const [a, col, w, dash] of series) line(a, col, w, dash);
+  const hline = (v, col) => {
+    c.strokeStyle = col; c.lineWidth = 1.3; c.setLineDash([6, 5]);
+    c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke();
+    c.setLineDash([]);
+  };
+  if (show.thr && s.thr) hline(s.thr, C.thr);
+  if (show.thr && s.fast_thr) hline(s.fast_thr, C.fast);
+  if (show.base && s.base != null) hline(s.base, C.base);
+  if (show.amp && s.amp && s.amp.length) {
+    const m = s.amp.reduce((x, y) => x + y, 0) / s.amp.length;
+    c.fillStyle = C.txt; c.textAlign = "right";
+    c.fillText("amp Ø" + m.toFixed(0), W - R - 2, T + 10);
+    c.textAlign = "left";
+  }
+}
+
+function drawPacket(l) {
+  if (!l.packet || !l.packet.length) return;
+  const {c, W, H} = surf($("pktCv"));
+  if (W < 80 || H < 60) return;
+  const L = 46, R = 10, T = 12, B = 20;
+  c.fillStyle = C.bg; c.fillRect(0, 0, W, H);
+  const n = l.packet.length, base = l.packets - l.buffered;
+  let mx = 1;
+  for (const v of l.packet) if (v > mx) mx = v;
+  const X = j => L + j * (W - L - R) / Math.max(1, n - 1);
+  const Y = v => H - B - (v / mx) * (H - T - B);
+  c.fillStyle = "rgba(63,185,80,.18)";
+  for (const [a, b] of l.spans || []) {
+    const bb = b == null ? a : b;
+    if (bb < base) continue;                     // span ended before the window
+    const x0 = X(Math.max(0, Math.min(n - 1, a - base)));
+    const x1 = X(Math.max(0, Math.min(n - 1, bb - base)));
+    if (x1 > L && x0 < W - R)
+      c.fillRect(Math.max(L, x0), T, Math.max(2, Math.min(W - R, x1) - Math.max(L, x0)), H - T - B);
+  }
+  const bw = Math.max(1, (W - L - R) / Math.max(1, n) * 0.8);
+  c.fillStyle = C.mean;
+  l.packet.forEach((v, j) => {
+    const h = Math.max(1, (v / mx) * (H - T - B));
+    c.fillRect(X(j) - bw / 2, H - B - h, bw, h);
+  });
+  const srt = [...l.packet].sort((x, y) => x - y);
+  const med = srt[Math.floor(n / 2)] || 0;
+  c.strokeStyle = C.txt; c.lineWidth = 1.2; c.setLineDash([6, 5]);
+  c.beginPath(); c.moveTo(L, Y(med)); c.lineTo(W - R, Y(med)); c.stroke();
+  c.setLineDash([]);
+  c.fillStyle = C.txt; c.font = "11px system-ui";
+  c.fillText("median " + med.toFixed(2), L + 4, Y(med) - 4);
+}
+
+/* ---------------- live trace ---------------- */
+let live = null, rafId = 0, liveDirty = false, wfDirty = false;
+function scheduleDraw(what) {
+  // Coalesce a burst of SSE frames into one paint, and never redraw the
+  // waterfall for a trace-only update (scaling 300 rows is the costly part
+  // on a phone).
+  if (what === "wf") wfDirty = true; else liveDirty = true;
+  if (rafId) return;
+  rafId = requestAnimationFrame(() => {
+    rafId = 0;
+    if (tab !== "live") { liveDirty = wfDirty = false; return; }
+    if (liveDirty) drawLive();
+    if (wfDirty) drawWf();
+    liveDirty = wfDirty = false;
+  });
+}
+function onLive(d) {
+  live = d;
+  scheduleDraw("live");
+}
+function showFlags() {
+  const sh = {};
+  for (const k of SHOW) sh[k] = $("s" + cap(k)).checked;
+  return sh;
+}
+function drawLive() {
+  drawSeries($("liveCv"), live ? {
+    mean:live.mean, max:live.max, fast:live.fast, amp:live.amp,
+    thr:live.thr, fast_thr:live.fast_thr, base:live.baseline,
+    spans:(live.spans || []).map(([a, b]) =>
+      [a - live.win_base, (b == null ? a : b) - live.win_base]),
+    show:showFlags(),
+  } : {});
+  if (live)
+    $("traceInfo").textContent =
+      live.packets + " pkts · " + live.buffered + "-frame window";
+  const pv = $("pktCv");
+  pv.hidden = !$("sPacket").checked;
+  if (!pv.hidden && live) drawPacket(live);
+}
+
+/* ---------------- waterfall ---------------- */
+const WF_ROWS = 300;
+let wf = null;             // {cols, cv, ctx, px, img}
+let wfIdx = [];            // real subcarrier indices for the X labels
+const LUT = (() => {
+  // 0..255 -> packed ABGR (little-endian: R in the low byte)
+  const S = [[0, 0, 4, 12], [.25, 6, 42, 110], [.45, 10, 126, 164],
+             [.65, 34, 181, 115], [.82, 224, 192, 32], [1, 255, 251, 230]];
+  const a = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let k = 0;
+    while (k < S.length - 2 && t > S[k + 1][0]) k++;
+    const [t0, r0, g0, b0] = S[k], [t1, r1, g1, b1] = S[k + 1];
+    const u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+    a[i] = 0xff000000 |
+      (Math.round(b0 + (b1 - b0) * u) << 16) |
+      (Math.round(g0 + (g1 - g0) * u) << 8) |
+      Math.round(r0 + (r1 - r0) * u);
+  }
+  return a;
+})();
+
+function wfInit(idx, cols) {
+  wfIdx = idx && idx.length === cols ? idx.slice() : [];
+  if (!cols) { wf = null; return; }
+  const cv = document.createElement("canvas");
+  cv.width = cols; cv.height = WF_ROWS;
+  const ctx = cv.getContext("2d", {alpha:false});
+  const px = new Uint32Array(cols * WF_ROWS);
+  px.fill(LUT[0]);
+  const img = new ImageData(new Uint8ClampedArray(px.buffer), cols, WF_ROWS);
+  ctx.putImageData(img, 0, 0);
+  wf = {cols, cv, ctx, px, img};
+}
+function wfPush(rows) {
+  if (!rows || !rows.length) return;
+  const cols = rows[0].length;
+  if (!cols) return;
+  if (!wf || wf.cols !== cols) wfInit(wfIdx.length === cols ? wfIdx : [], cols);
+  if (!wf) return;
+  const n = Math.min(rows.length, WF_ROWS);
+  wf.px.copyWithin(n * cols, 0, (WF_ROWS - n) * cols);
+  for (let i = 0; i < n; i++) {
+    const row = rows[rows.length - 1 - i], off = i * cols;   // newest at top
+    for (let c = 0; c < cols; c++) wf.px[off + c] = LUT[row[c]];
+  }
+  wf.ctx.putImageData(wf.img, 0, 0);
+  scheduleDraw("wf");
+}
+function drawWf() {
+  const cv = $("wfCv");
+  const {c, W, H} = surf(cv);
+  if (W < 80 || H < 60) return;
+  c.fillStyle = C.bg; c.fillRect(0, 0, W, H);
+  if (!wf) return;
+  const L = 42, R = 8, T = 8, B = 20;
+  c.imageSmoothingEnabled = true;
+  c.drawImage(wf.cv, 0, 0, wf.cols, WF_ROWS, L, T, W - L - R, H - T - B);
+  c.strokeStyle = C.grid; c.strokeRect(L, T, W - L - R, H - T - B);
+  c.font = "11px system-ui"; c.textAlign = "center"; c.fillStyle = C.txt;
+  for (let k = 0; k <= 4; k++) {
+    const i = Math.round(k * (wf.cols - 1) / 4);
+    const x = L + (i + 0.5) * (W - L - R) / wf.cols;
+    c.fillText(String(wfIdx.length === wf.cols ? wfIdx[i] : i), x, H - 6);
+  }
+  c.textAlign = "left";
+  // time axis: rows are packets, so the span depends on the live rate
+  const rate = status && status.rate > 1 ? status.rate : 72;
+  const secs = WF_ROWS / rate;
+  const tag = (t, y) => {
+    const w = c.measureText(t).width;
+    c.fillStyle = "rgba(0,0,0,.62)";
+    c.fillRect(L + 2, y - 10, w + 5, 13);
+    c.fillStyle = "#cfd6e0";
+    c.fillText(t, L + 4, y);
+  };
+  tag("now", T + 12);
+  tag("-" + (secs / 2).toFixed(1) + "s", T + (H - T - B) / 2 + 4);
+  tag("-" + secs.toFixed(1) + "s", H - B - 3);
+  $("wfBins").textContent = wf.cols;
+  $("wfInfo").textContent = wf.cols + " bins · ~" + secs.toFixed(1) + " s";
+}
+
+/* ---------------- status ---------------- */
+let status = null, wasRec = false, lastMarking = false, markUntil = 0;
+function setMarkUI(on) {
+  const b = $("btnMark");
+  b.classList.toggle("marking", on);
+  b.textContent = on ? "● MARKING…" : "◎ Mark";
+}
+function onStatus(s) {
+  status = s;
+  const conn = !!s.connected;
+  $("connDot").className = "dot " + (conn ? "ok" : "bad");
+  $("connText").textContent = conn ? ("connected · " + (s.port || "")) : "no link";
+
+  const parts = [s.packets + " pkts", s.rate + "/s"];
+  if (s.rssi != null) parts.push("RSSI " + s.rssi);
+  if (s.buf) parts.push("buf " + s.buf);
+  if (s.last_seq > s.applied_seq) parts.push("⏳ " + (s.last_seq - s.applied_seq));
+  $("stats").textContent = parts.join(" · ");
+
+  const busy = s.recording || s.pending_in != null;
+  $("btnRec").disabled = busy;
+  $("btnStop").disabled = !busy;
+  $("btnMark").disabled = !s.recording;
+  if (performance.now() > markUntil) {
+    lastMarking = !!s.marking;
+    setMarkUI(lastMarking && s.recording);
+  }
+  $("btnPause").textContent = s.paused ? "Resume" : "Pause";
+
+  let cd = "--", lab = conn ? "ready" : "connect a port";
+  if (s.pending_in != null) { cd = Math.ceil(s.pending_in); lab = "starting in"; }
+  else if (s.recording && s.time_left != null) {
+    if (s.win_t1 != null) { cd = Math.max(0, Math.ceil(s.time_left)); lab = "s left"; }
+    else { cd = Math.max(0, Math.floor(s.time_left)); lab = "s recording"; }
+  }
+  $("countdown").textContent = cd;
+  $("timerLab").textContent = lab;
+
+  let info = s.rec_file || (busy ? "" : "idle");
+  if (s.marking && s.mark_elapsed != null)
+    info += " · ● MARK " + s.mark_elapsed.toFixed(1) + "s";
+  if (s.paused) info += " · live paused";
+  if (s.err) info += " · ! " + s.err;
+  $("recInfo").textContent = info;
+
+  if (s.cal_remaining != null) {
+    $("calInfo").textContent =
+      "calibrating… " + Math.ceil(s.cal_remaining) + "s left — stay still";
+  } else if (s.cal_result && !s.cal_result.error) {
+    if ($("calBox").hidden) {
+      $("calThr").value = Number(s.cal_result.prop).toFixed(2);
+      $("calFast").value = Number(s.cal_result.prop_fast).toFixed(2);
+      $("calBox").hidden = false;
+    }
+    $("calInfo").textContent =
+      "proposal over " + s.cal_result.n + " windows · " + s.cal_result.path +
+      " — accept only if the room was quiet";
+  } else if (s.cal_result && s.cal_result.error) {
+    $("calInfo").textContent = "calibration: " + s.cal_result.error;
+  }
+
+  if (wasRec && !s.recording && tab === "library")
+    refreshLib().catch(() => {});
+  wasRec = !!s.recording;
+}
+
+/* ---------------- SSE ---------------- */
+let es = null, lastMsg = 0;
+let drawHz = 10;
+try { drawHz = Number(localStorage.getItem("csi_dash_hz")) || 10; } catch (e) {}
+if (![1, 2, 4, 10].includes(drawHz)) drawHz = 10;
+const hzSel = $("drawHz");
+hzSel.value = String(drawHz);
+hzSel.onchange = () => {
+  drawHz = Number(hzSel.value) || 10;
+  try { localStorage.setItem("csi_dash_hz", drawHz); } catch (e) {}
+  toast("live rate " + drawHz + " Hz");
+  connectStream();
+};
+function connectStream() {
+  if (es) es.close();
+  es = new EventSource("/api/stream?hz=" + drawHz);
+  es.onopen = () => { lastMsg = Date.now(); };
+  es.onerror = () => { lastMsg = Math.min(lastMsg, Date.now() - 6000); };
+  es.addEventListener("hello", e => {
+    lastMsg = Date.now();
+    const d = JSON.parse(e.data);
+    const meta = d.wf || {}, rows = meta.rows || [];
+    const cols = (meta.idx || []).length || (rows[0] ? rows[0].length : 0);
+    wfInit(meta.idx || [], cols);
+    if (rows.length) wfPush(rows);
+    if (d.live) onLive(d.live);
+    if (d.fall) onFall(d.fall);
+    $("wfBins").textContent = cols || "—";
+  });
+  es.addEventListener("live", e => { lastMsg = Date.now(); onLive(JSON.parse(e.data)); });
+  es.addEventListener("status", e => { lastMsg = Date.now(); onStatus(JSON.parse(e.data)); });
+  es.addEventListener("fall", e => { lastMsg = Date.now(); onFall(JSON.parse(e.data)); });
+  es.addEventListener("wf", e => {
+    lastMsg = Date.now();
+    const d = JSON.parse(e.data);
+    if (d.idx && d.idx.length) wfIdx = d.idx.slice();
+    wfPush(d.rows);
+  });
+}
+setInterval(() => {
+  if (Date.now() - lastMsg > 5000) {
+    $("connDot").className = "dot warn";
+    $("connText").textContent = "stream reconnecting…";
+  }
+}, 2000);
+
+/* ---------------- settings ---------------- */
+async function loadSettings() {
+  const c = await api("/api/settings");
+  $("label").value = c.label != null ? c.label : "walk";
+  $("timer").value = c.timer != null ? c.timer : 15;
+  $("preroll").value = c.preroll != null ? c.preroll : 5;
+  $("autoMark").checked = !!c.automark;
+  const ft = c.fall_thr != null ? Number(c.fall_thr) : 0.5;
+  $("fallThr").value = String(ft);
+  $("fallThrVal").textContent = ft.toFixed(2);
+  const sh = c.show || {};
+  for (const k of SHOW)
+    if (k in sh) $("s" + cap(k)).checked = !!sh[k];
+}
+function detectorBody() {
+  return {
+    automark: $("autoMark").checked,
+    show: showFlags(),
+  };
+}
+async function saveDetect(quiet) {
+  try {
+    await post("/api/settings", detectorBody());
+    if (!quiet) toast("saved");
+  } catch (e) { toast(e.message); }
+}
+$("autoMark").onchange = () => saveDetect(true);
+for (const k of SHOW)
+  $("s" + cap(k)).onchange = () => { saveDetect(true); drawLive(); };
+
+/* ---------------- port + record ---------------- */
+async function refreshPorts() {
+  const list = await api("/api/ports");
+  const sel = $("portSel"), cur = sel.value;
+  sel.innerHTML = "";
+  if (!list.length) {
+    const o = document.createElement("option");
+    o.value = ""; o.textContent = "no serial ports";
+    sel.append(o);
+  }
+  for (const p of list) {
+    const o = document.createElement("option");
+    o.value = p.device; o.textContent = p.label;
+    sel.append(o);
+  }
+  if (cur) sel.value = cur;
+}
+$("btnPorts").onclick = () => refreshPorts().catch(e => toast(e.message));
+$("btnConnect").onclick = async () => {
+  const p = $("portSel").value;
+  if (!p) return toast("no serial port — replug the RX board and ↻");
+  try { await post("/api/connect", {port:p}); toast("connected " + p); }
+  catch (e) { toast(e.message); }
+};
+$("btnDisconnect").onclick = async () => {
+  try { await post("/api/disconnect"); toast("disconnected"); }
+  catch (e) { toast(e.message); }
+};
+
+$("btnRec").onclick = async () => {
+  try {
+    const j = await post("/api/record/start", {
+      port:$("portSel").value, label:$("label").value,
+      timer:$("timer").value, preroll:$("preroll").value, note:$("note").value,
+    });
+    toast(j.pending ? ("starting in " + j.in + "s — get into position")
+                    : ("recording → " + j.file));
+    if (!j.pending) $("note").value = "";
+  } catch (e) { toast(e.message); }
+};
+$("btnStop").onclick = async () => {
+  try {
+    const j = await post("/api/record/stop");
+    toast(j.stopped ? ("saved " + j.file + " · " + j.packets + " pkts")
+                    : "nothing recording");
+    refreshLib().catch(() => {});
+  } catch (e) { toast(e.message); }
+};
+$("btnMark").onclick = async () => {
+  // Optimistic flip: paint now, reconcile with the server's answer. The
+  // file MARK is stamped at POST arrival either way — display only.
+  const want = !lastMarking;
+  markUntil = performance.now() + 1500;
+  setMarkUI(want);
+  const t0 = performance.now();
+  try {
+    const j = await post("/api/record/mark", {action:"toggle"});
+    lastMarking = !!j.marking;
+    setMarkUI(lastMarking);
+    toast((lastMarking ? "● MARKING" : "mark closed") +
+          " — applied in " + (performance.now() - t0).toFixed(0) + "ms");
+  } catch (e) {
+    setMarkUI(lastMarking);
+    toast(e.message);
+  }
+};
+$("btnPause").onclick = async () => {
+  try {
+    const j = await post("/api/pause", {paused:!(status && status.paused)});
+    toast(j.paused ? "live paused — recording continues" : "live resumed");
+  } catch (e) { toast(e.message); }
+};
+$("btnSnap").onclick = async () => {
+  try { const j = await post("/api/snapshot"); toast("snapshot → " + j.snapshot); }
+  catch (e) { toast(e.message); }
+};
+
+/* ---------------- calibration ---------------- */
+$("btnCal").onclick = async () => {
+  try {
+    $("calBox").hidden = true;
+    await post("/api/calibrate/start");
+    $("calInfo").textContent = "calibrating — stay still…";
+  } catch (e) { $("calInfo").textContent = e.message; }
+};
+$("btnCalAccept").onclick = async () => {
+  try {
+    const j = await post("/api/calibrate/accept", {
+      threshold:$("calThr").value, fast:$("calFast").value,
+      set_baseline:$("calBase").checked,
+    });
+    $("calInfo").textContent = j.msg;
+    $("calBox").hidden = true;
+    refreshLib().catch(() => {});
+    toast("calibration accepted");
+  } catch (e) { toast(e.message); }
+};
+$("btnCalDiscard").onclick = async () => {
+  try { await post("/api/calibrate/discard"); } catch (e) {}
+  $("calBox").hidden = true;
+  $("calInfo").textContent = "discarded";
+};
+
+/* ---------------- siren (alarm.mp3, hard 5 s cap) ---------------- */
+const alarmAudio = $("alarmAudio");
+let lastAlarm = false, alarmStopT = 0;
+function ringAlarm() {
+  if (!alarmAudio) return;
+  alarmAudio.currentTime = 0;
+  alarmAudio.play().catch(() => {});
+  clearTimeout(alarmStopT);
+  alarmStopT = setTimeout(stopAlarm, 5000);  // judges get 5 s, not 14
+}
+function stopAlarm() {
+  clearTimeout(alarmStopT);
+  if (!alarmAudio) return;
+  alarmAudio.pause();
+  alarmAudio.currentTime = 0;
+}
+// Browsers only allow audible play() after a user gesture: burn one silently.
+let alarmUnlocked = false;
+const unlockAlarm = () => {
+  if (alarmUnlocked) return;
+  alarmUnlocked = true;   // optimistic: a later keypress must not re-pause a siren
+  alarmAudio.muted = true;
+  alarmAudio.play().then(() => {
+    alarmAudio.pause();
+    alarmAudio.currentTime = 0;
+    alarmAudio.muted = false;
+  }).catch(() => { alarmAudio.muted = false; alarmUnlocked = false; });
+};
+document.addEventListener("pointerdown", unlockAlarm, {once: true});
+document.addEventListener("keydown", unlockAlarm, {once: true});
+
+/* ---------------- fall alert (random forest) ---------------- */
+function onFall(f) {
+  const stage = $("fallStage");
+  const fp = $("fallPill");
+  if (!f.model) {  // never claim ARMED without a loaded forest
+    stage.classList.remove("alert");
+    $("fallState").textContent = "MODEL ERROR";
+    $("fallConf").textContent = "Confidence —";
+    $("fallNote").textContent = f.err || "demo_model.joblib not loaded";
+    fp.textContent = "RF ERR";
+    fp.className = "pill bad";
+    return;
+  }
+  const alarm = !!f.alarm;
+  if (f.muted !== alarmsMuted) setMuteUI(f.muted);
+  if (alarm && !lastAlarm) ringAlarm();
+  else if (!alarm && lastAlarm) stopAlarm();
+  lastAlarm = alarm;
+  const p = alarm ? f.alarm_prob : f.prob;
+  stage.classList.toggle("alert", alarm);
+  $("fallState").textContent = alarm ? "FALL DETECTED!" : "SYSTEM ARMED";
+  $("fallConf").textContent = (p == null)
+    ? "Confidence —"
+    : "Confidence " + Number(p).toFixed(2) + "  ·  " +
+      Math.round(Number(p) * 100) + "%";
+  fp.textContent = alarm
+    ? "FALL ALARM " + Number(f.alarm_prob).toFixed(2)
+    : "RF " + (f.ready ? Number(f.prob).toFixed(2) : "—");
+  fp.className = "pill " + (alarm ? "bad" : (f.ready ? "ok" : ""));
+  let note;
+  if (f.err) note = f.err;
+  else if (!f.ready) note = "waiting for a full 2 s window…";
+  else note = "peak " + Number(f.peak).toFixed(1) + " σ · threshold " +
+    Number(f.thr).toFixed(2) + " · " + (f.model ? "model loaded" : "model missing");
+  $("fallNote").textContent = note;
+}
+const fs = $("fallThr");
+fs.oninput = () => { $("fallThrVal").textContent = Number(fs.value).toFixed(2); };
+fs.onchange = async () => {
+  const v = Number(fs.value);
+  $("fallThrVal").textContent = v.toFixed(2);
+  try {
+    await post("/api/settings", {fall_thr: v});
+    toast("alert threshold " + v.toFixed(2));
+  } catch (e) { toast(e.message); }
+};
+
+// Few-shot fall calibration: the backend scores 10 s as 2 s quiet / 5 s fall /
+// 3 s quiet. The FALL cue starts at t=3 (inside the 2..7 s fall window) so the
+// user has time to react; the last 3 s are the quiet tail.
+let autoCalT = 0;
+$("btnAutoCal").onclick = async () => {
+  if (autoCalT) return;
+  const b = $("btnAutoCal"), sim = $("btnSimFall"), hint = $("fallHint");
+  const hint0 = hint.textContent;
+  b.disabled = sim.disabled = true;   // never fake a fall while measuring
+  hint.textContent = "Wait 3s → FALL → Stay still (3s) · 10s total — follow the button";
+  const t0 = performance.now();
+  const phase = () => {
+    const el = (performance.now() - t0) / 1000;
+    if (el < 3) return "Wait (" + Math.max(1, Math.ceil(3 - el)) + "s)";
+    if (el < 7) return "FALL NOW (" + Math.max(1, Math.ceil(7 - el)) + "s)";
+    return "Stay still (" + Math.max(1, Math.ceil(10 - el)) + "s)";
+  };
+  b.textContent = "Calibrating… " + phase();
+  autoCalT = setInterval(() => { b.textContent = "Calibrating… " + phase(); }, 250);
+  try {
+    const j = await post("/api/calibrate");
+    const v = Number(j.fall_thr);
+    fs.value = String(v);
+    $("fallThrVal").textContent = v.toFixed(2);
+    let msg = "Calibrated! Fall: " + Number(j.peak_fall_prob).toFixed(2) +
+              ", Noise: " + Number(j.max_baseline_prob).toFixed(2) +
+              " -> Threshold: " + v.toFixed(2);
+    toast(j.warn ? msg + " · " + j.warn : msg);
+  } catch (e) {
+    toast("calibration failed: " + e.message);
+  } finally {
+    clearInterval(autoCalT);
+    autoCalT = 0;
+    b.disabled = sim.disabled = false;
+    b.textContent = "Calibrate with 1 Fall";
+    hint.textContent = hint0;
+  }
+};
+
+/* ---------------- dev ---------------- */
+let devT = 0, simUntil = 0, linksLoaded = false, alarmsMuted = false;
+
+function setMuteUI(m) {
+  alarmsMuted = !!m;
+  const b = $("btnMute");
+  b.textContent = alarmsMuted ? "🔇 Alarms MUTED — click to unmute"
+                             : "Mute All Alarms";
+  b.classList.toggle("danger", alarmsMuted);
+  b.classList.toggle("ghost", !alarmsMuted);
+  $("muteInfo").textContent = alarmsMuted
+    ? "no siren, no red screen — phones too"
+    : "siren armed · 5 s per fall";
+}
+
+$("btnMute").onclick = async () => {
+  try {
+    const j = await post("/api/dev/mute", {mute: !alarmsMuted});
+    setMuteUI(j.muted);
+    toast(j.muted ? "all alarms muted" : "alarms unmuted");
+  } catch (e) { toast(e.message); }
+};
+
+function devStart() {
+  if (!linksLoaded) {
+    linksLoaded = true;
+    loadMobileInfo().catch(e => { $("mobLinks").textContent = e.message; });
+  }
+  devPoll();
+  if (!devT) devT = setInterval(devPoll, 1000);
+}
+function devStop() {
+  if (devT) { clearInterval(devT); devT = 0; }
+}
+
+async function loadMobileInfo() {
+  const j = await api("/api/mobile/info");
+  const box = $("mobLinks");
+  box.replaceChildren();
+  if (!j.urls.length) {
+    const d = document.createElement("div");
+    d.className = "small";
+    d.textContent = "No LAN address found — join the laptop to the WiFi first.";
+    box.appendChild(d);
+    return;
+  }
+  const base = j.urls[0];
+  for (const [label, path] of [["Victim app", j.victim], ["Contact app", j.contact],
+                               ["Role picker", j.pick]]) {
+    const row = document.createElement("div");
+    row.className = "mobrow";
+    const tag = document.createElement("div");
+    tag.className = "small";
+    tag.textContent = label;
+    const a = document.createElement("a");
+    a.href = base + path;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = base + path;
+    row.append(tag, a);
+    box.appendChild(row);
+  }
+  $("locInp").value = j.location || "Room 1";
+}
+
+async function devPoll() {
+  if (simUntil > Date.now()) {
+    $("simInfo").textContent = "simulated fall · " +
+      Math.ceil((simUntil - Date.now()) / 1000) + " s left";
+  } else if (simUntil) {
+    simUntil = 0;
+    $("simInfo").textContent = "idle";
+  }
+  try {
+    const d = await api("/api/mobile/state");
+    const evs = d.events || [];
+    const ev = evs.length ? evs[evs.length - 1] : null;
+    $("mobileInfo").textContent =
+      (d.ready ? "confidence " + Number(d.prob).toFixed(2) : "waiting for data") +
+      " · " + (evs.length ? evs.length + " logged" : "no falls logged") +
+      (ev ? " · last " + ev.time : "");
+    if (ev && ev.ack) {
+      $("ackInfo").textContent = "Call placed at " + ev.ack.time + " → " +
+        (ev.ack.contact_name || "contact") +
+        (ev.ack.phone ? " (" + ev.ack.phone + ")" : "");
+    } else if (ev) {
+      $("ackInfo").textContent = "fall at " + ev.time + " — no call yet";
+    } else {
+      $("ackInfo").textContent = "no acknowledgement yet";
+    }
+  } catch (e) {
+    $("mobileInfo").textContent = "server state unavailable";
+  }
+}
+
+$("btnSimFall").onclick = async () => {
+  try {
+    const j = await post("/api/dev/simulate_fall", {secs:10});
+    simUntil = Date.now() + j.seconds * 1000;
+    $("simInfo").textContent = "simulated fall · " + j.seconds + " s";
+    toast("simulated fall — phones alerting");
+  } catch (e) { toast(e.message); }
+};
+$("btnLoc").onclick = async () => {
+  const v = $("locInp").value.trim() || "Room 1";
+  try {
+    await post("/api/settings", {location:v});
+    $("locInp").value = v;
+    toast("dispatch location: " + v);
+  } catch (e) { toast(e.message); }
+};
+
+/* ---------------- library ---------------- */
+let sel = null, baseName = null, files = [], lastPlot = null;
+
+async function refreshLib() {
+  const j = await api("/api/captures");
+  files = j.captures || [];
+  baseName = j.baseline;
+  $("libCount").textContent = files.length + (files.length === 1 ? " file" : " files");
+  renderLib();
+}
+
+function mkBtn(text, title, fn, cls) {
+  const b = document.createElement("button");
+  b.className = "ghost " + (cls || "");
+  b.textContent = text;
+  b.title = title;
+  b.onclick = e => { e.stopPropagation(); fn(); };
+  return b;
+}
+
+function renderLib() {
+  const box = $("libList");
+  box.innerHTML = "";
+  if (!files.length) {
+    box.innerHTML = "<div class='small'>no captures yet — record something</div>";
+    return;
+  }
+  for (const f of files) {
+    const d = document.createElement("div");
+    d.className = "file" + (sel === f.name ? " sel" : "");
+    d.title = f.note || f.name;
+    const info = document.createElement("div");
+    info.className = "finfo";
+    const nm = document.createElement("div");
+    nm.className = "fname";
+    nm.textContent = (f.baseline ? "★ " : "") + f.name;
+    const sub = document.createElement("div");
+    sub.className = "fsub mono";
+    const when = new Date(f.mtime * 1000).toLocaleString();
+    sub.textContent = f.packets + " pkts · " + when + (f.note ? " · " + f.note : "");
+    info.append(nm, sub);
+    const acts = document.createElement("div");
+    acts.className = "facts";
+    acts.append(
+      mkBtn("★", "Set as baseline", () => setBaseline(f.name)),
+      mkBtn("✎", "Rename", () => renameFile(f.name)),
+      mkBtn("🗑", "Delete", () => deleteFile(f.name), "danger")
+    );
+    d.append(info, acts);
+    d.onclick = () => { sel = f.name; renderLib(); plotFile(f.name); };
+    box.append(d);
+  }
+}
+
+async function setBaseline(name) {
+  try {
+    await post("/api/captures/baseline", {name});
+    toast("★ baseline → " + name);
+    await refreshLib();
+    if (sel === name) plotFile(name);
+  } catch (e) { toast(e.message); }
+}
+async function renameFile(name) {
+  const n = prompt("New name (no extension):", name.replace(/\.log$/, ""));
+  if (!n) return;
+  try {
+    const j = await post("/api/captures/rename", {old:name, new:n});
+    if (sel === name) sel = j.name;
+    toast("renamed → " + j.name);
+    await refreshLib();
+  } catch (e) { toast(e.message); }
+}
+async function deleteFile(name) {
+  if (!confirm("Delete " + name + " and its note?")) return;
+  try {
+    const j = await post("/api/captures/delete", {names:[name]});
+    const failed = Object.keys(j.failed || {});
+    if (failed.length) toast("kept " + failed.join(", ") + ": " +
+                             j.failed[failed[0]]);
+    else toast("deleted " + name);
+    if (sel === name) { sel = null; lastPlot = null; $("plotInfo").textContent = "pick a capture from the list"; drawSeries($("plotCv"), {}); }
+    await refreshLib();
+  } catch (e) { toast(e.message); }
+}
+
+$("btnLib").onclick = () => refreshLib().catch(e => toast(e.message));
+
+function plotCfg(j) {
+  // plot_data caps at 1500 points; map packet coords onto series coords
+  const sc = j.mean_series.length / Math.max(1, j.packets);
+  const spans = (j.spans || []).map(([, a, b]) =>
+    [a * sc, (b < 0 ? j.packets - 1 : b) * sc]);
+  return {
+    mean:j.mean_series, max:j.max_series, fast:j.fast_series,
+    spans, show:{mean:1, max:1, fast:1},
+  };
+}
+
+async function plotFile(name) {
+  $("plotInfo").textContent = "loading " + name + "…";
+  try {
+    const j = await api("/api/plot_data?name=" + encodeURIComponent(name));
+    lastPlot = plotCfg(j);
+    drawSeries($("plotCv"), lastPlot);
+    $("plotInfo").textContent = j.name + ": " + j.packets + " pkts · mean " +
+      j.mean.toFixed(2) + (j.skipped ? " · skipped " + j.skipped : "") +
+      (j.spans.length ? " · " + j.spans.length + " marks" : "");
+  } catch (e) {
+    lastPlot = null;
+    drawSeries($("plotCv"), {});
+    $("plotInfo").textContent = e.message;
+  }
+}
+
+$("btnPlotBase").onclick = async () => {
+  if (!sel) return toast("select a capture first");
+  if (!baseName) return toast("no baseline yet — tap ★ on a capture");
+  try {
+    const [a, b] = await Promise.all([
+      api("/api/plot_data?name=" + encodeURIComponent(sel)),
+      api("/api/plot_data?name=" + encodeURIComponent(baseName)),
+    ]);
+    lastPlot = plotCfg(a);
+    drawSeries($("plotCv"), lastPlot);
+    $("plotInfo").textContent = a.name + " " + a.mean.toFixed(2) +
+      " vs ★" + b.name + " " + b.mean.toFixed(2) + " = " +
+      (a.mean / b.mean).toFixed(1) + "×";
+  } catch (e) { toast(e.message); }
+};
+$("btnPlotPng").onclick = () => {
+  if (!sel) return toast("select a capture first");
+  window.open("/api/plot.png?name=" + encodeURIComponent(sel), "_blank");
+};
+
+/* ---------------- resize + init ---------------- */
+let rz = 0;
+addEventListener("resize", () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => {
+    if (tab === "live") { drawLive(); drawWf(); }
+    if (tab === "library" && lastPlot) drawSeries($("plotCv"), lastPlot);
+  }, 120);
+});
+
+(async function init() {
+  try { await loadSettings(); } catch (e) {}
+  try { await refreshPorts(); } catch (e) {}
+  const selPort = $("portSel");
+  if (selPort.options.length === 1 && selPort.value) {
+    try {
+      await post("/api/connect", {port:selPort.value});
+      toast("auto-connected " + selPort.value);
+    } catch (e) {
+      toast("auto-connect failed: " + e.message + " — tap Connect");
+    }
+  }
+  connectStream();
+})();
+
+// Paint the right tab synchronously (before the init awaits) so a restored
+// tab or a ?tab=live phone bookmark never flashes Record first.
+let bootTab = "record";
+try { bootTab = localStorage.getItem("csi_dash_tab") || "record"; } catch (e) {}
+const qsTab = new URLSearchParams(location.search).get("tab");
+if (qsTab && ["record", "live", "fall", "library", "dev"].includes(qsTab)) bootTab = qsTab;
+showTab(bootTab);
+</script>
+</body>
+</html>
