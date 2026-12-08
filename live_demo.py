@@ -40,6 +40,11 @@ def load():
         sys.exit("demo_model.features != train_fall.FEATURES — retrain with train_demo.py")
     if b.get("post_peak") != tf.POST_PEAK:
         sys.exit("demo_model was built with a different post_peak window — retrain")
+    if (b.get("format") != tf.DATA_FORMAT
+            or b.get("parser_version") != tf.PARSER_VERSION
+            or b.get("rate_hz") != tf.RATE_HZ):
+        sys.exit("demo_model provenance/rate_hz/format mismatch — retrain with train_demo.py")
+    tf.set_rf_n_jobs(b["model"], 1)
     return b
 
 
@@ -53,7 +58,9 @@ def banner(p):
 def score(b, S, i):
     """(probability, motion peak) for the window that ends at the newest packet."""
     x = np.array([tf.featurize_window(S, i)])
-    p = float(b["model"].predict_proba(x)[0][1])
+    col = tf.resolve_pos_col(b["model"], positive=b.get("positive", "fall"),
+                             classes=b.get("classes"))
+    p = float(b["model"].predict_proba(x)[0][col])
     return p, float(S["score"][i:i + tf.WIN].max())
 
 
@@ -79,7 +86,7 @@ def replay(b, path, thr):
         p, peak = score(b, S, i)
         if peak >= GATE:
             best = max(best, p)
-        last = show(i / 70.0, p, peak, thr, last)
+        last = show(i / b.get("rate_hz", tf.RATE_HZ), p, peak, thr, last)
     print(f"\nmax p_fall = {best:.2f}  verdict: "
           f"{'FALL' if best > thr else 'no fall'}")
 

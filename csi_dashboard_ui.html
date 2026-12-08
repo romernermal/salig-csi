@@ -229,6 +229,8 @@ canvas{display:block;width:100%;background:#000;border-radius:10px;
       <div class="grid2" style="margin-top:12px">
         <label class="fld">Label<input id="label" value="walk" autocomplete="off"></label>
         <label class="fld">Note<input id="note" placeholder="desk-30cm, quiet…" autocomplete="off"></label>
+        <label class="fld">Subject ID<input id="subject" placeholder="S1, crowd…" autocomplete="off"></label>
+        <label class="fld">Room<input id="room" placeholder="non_cluttered, cluttered…" autocomplete="off"></label>
         <label class="fld">Timer, s (0 = manual)<input id="timer" inputmode="numeric" value="15"></label>
         <label class="fld">Walk-away start, s<input id="preroll" inputmode="numeric" value="5"></label>
       </div>
@@ -892,6 +894,7 @@ $("btnRec").onclick = async () => {
   try {
     const j = await post("/api/record/start", {
       port:$("portSel").value, label:$("label").value,
+      subject:$("subject").value, room:$("room").value,
       timer:$("timer").value, preroll:$("preroll").value, note:$("note").value,
     });
     toast(j.pending ? ("starting in " + j.in + "s — get into position")
@@ -915,7 +918,7 @@ $("btnMark").onclick = async () => {
   setMarkUI(want);
   const t0 = performance.now();
   try {
-    const j = await post("/api/record/mark", {action:"toggle"});
+    const j = await post("/api/record/mark", {action:"toggle", subject:$("subject").value, room:$("room").value});
     lastMarking = !!j.marking;
     setMarkUI(lastMarking);
     toast((lastMarking ? "● MARKING" : "mark closed") +
@@ -1142,6 +1145,8 @@ async function loadMobileInfo() {
     box.appendChild(row);
   }
   $("locInp").value = j.location || "Room 1";
+  if ($("subject")) $("subject").value = j.subject || "";
+  if ($("room")) $("room").value = j.room || "";
 }
 
 async function devPoll() {

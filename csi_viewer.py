@@ -70,48 +70,14 @@ def as_rect(frames):
 
 
 def load_aligned(path):
-    """Single-pass file read -> (rect frames, ts|None, skipped, marks).
+    """Single-pass file read -> (frames, ts|None, skipped, marks).
 
-    parse_log + parse_timing in two passes can disagree by a line (a row
-    with a valid timestamp but a corrupt payload counts in timing but
-    not in frames). Reading once with parse_log-identical acceptance
-    keeps frame i aligned with stamp i by construction; the metric math
-    still lives in csi_core. Timestamps unwrapped for 32-bit device wrap
-    (same formula as analyze_csi.parse_timing).
+    Delegates CSV/JSON and torn-line handling to csi_core.parse_log_records
+    so frame i stays aligned with stamp i under one canonical schema.
+    Timestamps unwrapped for 32-bit device wrap.
     """
-    import csv
-    import json
-    from io import StringIO
-    frames, tss, skipped, marks = [], [], 0, []
-    with open(path) as f:
-        for line in f:
-            s = line.strip()
-            if s.startswith("MARK,"):
-                try:
-                    _, kind, label, packets, _ = s.split(",", 4)
-                    marks.append((kind, label, int(packets)))
-                except ValueError:
-                    skipped += 1
-                continue
-            idx = s.find("CSI_DATA")
-            if idx == -1:
-                continue
-            try:
-                row = next(csv.reader(StringIO(s[idx:])))
-                raw = json.loads(row[-1])
-                if int(row[-3]) != len(raw):
-                    skipped += 1
-                    continue
-                scale = float(row[22]) if len(row) == 28 else 1.0
-                if not scale > 0:  # zero/NaN gain: keep values as logged
-                    scale = 1.0
-                n = len(raw) // 2
-                frames.append([complex(raw[2 * i + 1], raw[2 * i]) / scale
-                               for i in range(n)])
-                tss.append(int(row[18]))  # device local_timestamp µs
-            except Exception:
-                skipped += 1  # malformed line: serial garbage happens
-    ts = np.array(tss, dtype=np.int64)
+    frames, metas, skipped, marks = csi_core.parse_log_records(path)
+    ts = np.array([m["ts_us"] for m in metas], dtype=np.int64)
     if len(ts) > 1:
         d = np.diff(ts).astype(np.int64)
         d = ((d + 2 ** 31) % 2 ** 32) - 2 ** 31

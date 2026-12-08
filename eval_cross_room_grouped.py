@@ -23,7 +23,6 @@ from pathlib import Path
 
 import numpy as np
 from joblib import parallel_backend
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix, roc_auc_score
 from sklearn.model_selection import GroupKFold
 
@@ -47,8 +46,13 @@ def load_room(room, aug, seed):
     rng = np.random.default_rng(seed)
     X, y, groups, syn, clip_fall = [], [], [], [], []
     clips = []
+    tot_frames = tot_skipped = 0
     for path, clip in tf.discover_clips(HERE / "dataset" / room, True):
-        m, _skipped, marks = parse_log(path)
+        m, skipped, marks = parse_log(path)
+        tot_frames += len(m)
+        tot_skipped += skipped
+        if skipped:
+            print(f"note {room}/{path.name}: frames={len(m)} skipped={skipped}")
         if len(m) < tf.WIN:
             continue
         variants = [(m, marks, False)]
@@ -72,12 +76,13 @@ def load_room(room, aug, seed):
                 n_win += 1
                 n_pos += label
         clips.append((path.name, clip, n_win, n_pos, len(variants)))
+    print(f"loaded {room}: clips={len(clips)} frames={tot_frames} skipped={tot_skipped}")
     return (np.array(X), np.array(y), np.array(groups), np.array(syn),
             np.array(clip_fall), clips)
 
 
-def metrics(y, prob):
-    pred = (prob >= THR).astype(int)
+def metrics(y, prob, thr=THR):
+    pred = (prob >= thr).astype(int)
     tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
     acc = (tp + tn) / len(y) if len(y) else 0.0
     prec = tp / (tp + fp) if tp + fp else 0.0
@@ -89,12 +94,12 @@ def metrics(y, prob):
             "fp": int(fp), "fn": int(fn), "tp": int(tp)}
 
 
-def clip_level(y, prob, groups, clip_fall):
+def clip_level(y, prob, groups, clip_fall, thr=THR):
     """One score per real clip: max window probability, folder label."""
     uniq = np.unique(groups)
     cmax = np.array([prob[groups == c].max() for c in uniq])
     cy = np.array([int(clip_fall[groups == c][0]) for c in uniq])
-    return metrics(cy, cmax)
+    return metrics(cy, cmax, thr=thr)
 
 
 def summarize(rows, key):
@@ -103,47 +108,56 @@ def summarize(rows, key):
 
 
 def run_direction(src, tgt, data, aug, folds, seed):
-    Xs, ys, gs = data[src][:3]
+    Xs, ys, gs, syn_s, fall_s = data[src][:5]
     Xt_all, yt_all, gt_all, syn_t, fall_t = data[tgt][:5]
     real = ~syn_t
     assert not syn_t[real].any(), "target room must be scored on real clips only"
     Xt, yt, gt, ft = Xt_all[real], yt_all[real], gt_all[real], fall_t[real]
     print(f"\n=== {src} -> {tgt} ===")
     print(f"source: {len(np.unique(gs))} real clips, {len(ys)} windows "
-          f"({ys.mean():.1%} fall), {int((~data[src][3]).sum())} real rows")
+          f"({ys.mean():.1%} fall), {int((~syn_s).sum())} real rows")
     print(f"target: {len(np.unique(gt))} real clips, {len(yt)} windows "
           f"({yt.mean():.1%} fall), {int(ft.sum())} fall-clip rows")
 
     gkf = GroupKFold(n_splits=folds)
-    win_rows, clip_rows = [], []
-    for k, (tr, _va) in enumerate(gkf.split(Xs, ys, gs), 1):
-        assert not (set(gs[tr]) & set(gs[_va])), "group split across folds"
-        clf = RandomForestClassifier(n_estimators=200,
-                                     class_weight="balanced",
-                                     random_state=seed, n_jobs=4)
-        with parallel_backend("threading"):
-            clf.fit(Xs[tr], ys[tr])
-        p = clf.predict_proba(Xt)[:, 1]
-        mw = metrics(yt, p)
-        mc = clip_level(yt, p, gt, ft)
+    win_rows, clip_rows, thrs = [], [], []
+    oof_src = np.zeros(len(ys), dtype=float)
+    for k, (tr, va) in enumerate(gkf.split(Xs, ys, gs), 1):
+        assert not (set(gs[tr]) & set(gs[va])), "group split across folds"
+        clf = tf.fit_rf(Xs[tr], ys[tr], gs[tr], random_state=seed)
+        col = tf.resolve_pos_col(clf, 1)
+        oof_src[va] = clf.predict_proba(Xs[va])[:, col]
+        # Per-fold OOF threshold on source train real clips
+        tr_real = ~syn_s[tr]
+        thr_f, *_ = tf.select_oof_threshold(
+            oof_src[va][~syn_s[va]], gs[va][~syn_s[va]], fall_s[va][~syn_s[va]], max_far=0.10,
+        )
+        thrs.append(thr_f)
+        p = clf.predict_proba(Xt)[:, col]
+        mw = metrics(yt, p, thr=thr_f)
+        mc = clip_level(yt, p, gt, ft, thr=thr_f)
         win_rows.append(mw)
         clip_rows.append(mc)
-        print(f"  fold {k}: train {len(np.unique(gs[tr]))} groups / "
+        print(f"  fold {k} (thr={thr_f:.3f}): train {len(np.unique(gs[tr]))} groups / "
               f"{len(tr)} windows | window acc {mw['acc']:.3f} "
               f"prec {mw['prec']:.3f} rec {mw['rec']:.3f} "
               f"f1 {mw['f1']:.3f} auc {mw['auc']:.3f} | clip acc "
               f"{mc['acc']:.3f} prec {mc['prec']:.3f} rec {mc['rec']:.3f} "
               f"f1 {mc['f1']:.3f} auc {mc['auc']:.3f}")
 
-    # Full-source fit, same protocol, for a direct headline number.
-    clf = RandomForestClassifier(n_estimators=200, class_weight="balanced",
-                                 random_state=seed, n_jobs=4)
-    with parallel_backend("threading"):
-        clf.fit(Xs, ys)
-    p = clf.predict_proba(Xt)[:, 1]
-    full_w = metrics(yt, p)
-    full_c = clip_level(yt, p, gt, ft)
+    # Full-source fit using real-only source OOF <=10% FAR threshold
+    src_real = ~syn_s
+    thr_full, src_rec, src_far, *_ = tf.select_oof_threshold(
+        oof_src[src_real], gs[src_real], fall_s[src_real], max_far=0.10,
+    )
+    clf = tf.fit_rf(Xs, ys, gs, random_state=seed)
+    p = clf.predict_proba(Xt)[:, tf.resolve_pos_col(clf, 1)]
+    full_w = metrics(yt, p, thr=thr_full)
+    full_c = clip_level(yt, p, gt, ft, thr=thr_full)
+    tgt_far = full_c["fp"] / max(1, full_c["fp"] + full_c["tn"])
 
+    print(f"  source OOF threshold (<=10% FAR): thr={thr_full:.3f} "
+          f"src_recall={src_rec:.3f} src_FAR={src_far:.3f}")
     print(f"  window 5-fold mean±sd: " + " ".join(
         f"{k}={summarize(win_rows, k)[0]:.3f}±{summarize(win_rows, k)[1]:.3f}"
         for k in ("acc", "prec", "rec", "f1", "auc")))
@@ -156,7 +170,7 @@ def run_direction(src, tgt, data, aug, folds, seed):
           f"fn{full_w['fn']} tn{full_w['tn']})")
     print(f"  full-source clip:   acc {full_c['acc']:.3f} prec "
           f"{full_c['prec']:.3f} rec {full_c['rec']:.3f} f1 {full_c['f1']:.3f} "
-          f"auc {full_c['auc']:.3f} (tp{full_c['tp']} fp{full_c['fp']} "
+          f"auc {full_c['auc']:.3f} FAR={tgt_far:.3f} (tp{full_c['tp']} fp{full_c['fp']} "
           f"fn{full_c['fn']} tn{full_c['tn']})")
     print(f"  always-rest window acc: {1 - yt.mean():.3f}; "
           f"always-rest clip acc: {1 - ft.mean():.3f}")
@@ -166,6 +180,7 @@ def run_direction(src, tgt, data, aug, folds, seed):
             "source_windows": int(len(ys)), "source_fall_rate": float(ys.mean()),
             "target_clips": int(len(np.unique(gt))),
             "target_windows": int(len(yt)), "target_fall_rate": float(yt.mean()),
+            "oof_threshold": thr_full, "source_oof_recall": src_rec, "source_oof_far": src_far,
             "window_folds": win_rows, "clip_folds": clip_rows,
             "window_full": full_w, "clip_full": full_c}
 

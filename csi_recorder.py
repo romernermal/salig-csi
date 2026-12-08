@@ -63,6 +63,7 @@ def main():
                    thr_fast=safe_float(thr_fast_var, 12.0),
                    use_mean=use_mean_var.get(), use_fast=use_fast_var.get(),
                    rate=rate_var.get(), label=label_var.get(),
+                   subject=subject_var.get().strip(), room=room_var.get().strip(),
                    timer=timer_var.get(), preroll=preroll_var.get(),
                    automark=automark_var.get(),
                    use_statfall=use_statfall_var.get(),
@@ -135,6 +136,12 @@ def main():
     ttk.Label(setup, text="Label:").pack(side="left")
     label_var = tk.StringVar(value=cfg.get("label", "walk"))
     ttk.Entry(setup, textvariable=label_var, width=10).pack(side="left", padx=4)
+    ttk.Label(setup, text="Subject:").pack(side="left", padx=(8, 0))
+    subject_var = tk.StringVar(value=cfg.get("subject", ""))
+    ttk.Entry(setup, textvariable=subject_var, width=8).pack(side="left", padx=4)
+    ttk.Label(setup, text="Room:").pack(side="left", padx=(8, 0))
+    room_var = tk.StringVar(value=cfg.get("room", ""))
+    ttk.Entry(setup, textvariable=room_var, width=12).pack(side="left", padx=4)
     ttk.Label(setup, text="Timer s (0=manual):").pack(side="left", padx=(12, 0))
     timer_var = tk.StringVar(value=str(cfg.get("timer", 15)))
     ttk.Entry(setup, textvariable=timer_var, width=5).pack(side="left", padx=4)
@@ -606,12 +613,16 @@ def main():
             return
         if not session.recording:
             return
+        subj = subject_var.get().strip() or None
+        rm = room_var.get().strip() or None
         if ui.get("mark_open") is None:
-            reader.cmds.put(("mark", "START", label_var.get().strip() or "event"))
+            reader.cmds.put(("mark", "START", label_var.get().strip() or "event",
+                             None, 0, subj, rm))
             ui["mark_open"] = ui["last_n"]
             mark_state.set("● MARKING… (Space to end)")
         else:
-            reader.cmds.put(("mark", "END", label_var.get().strip() or "event"))
+            reader.cmds.put(("mark", "END", label_var.get().strip() or "event",
+                             None, 0, subj, rm))
             ui.setdefault("live_spans", []).append((ui["mark_open"], ui["last_n"]))
             ui["mark_open"] = None
             mark_state.set("")

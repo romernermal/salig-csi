@@ -25,11 +25,28 @@ LEGACY_BASELINE = HERE / "baseline.log"
 BAUD = 921600
 DEFAULT_THRESHOLD = 3.0
 RATE_PRESETS = (1, 2, 4, 10)
+RATE_HZ = 100.0
+DATA_FORMAT = "csv-int8-text"
+PARSER_VERSION = "2.1"
+
+# Canonical esp-csi DATA_COLUMNS_NAMES indices (25-col legacy / 28-col with gain).
+CSI_COLS_25 = 25
+CSI_COLS_28 = 28
+CSI_VALID_COL_COUNTS = (CSI_COLS_25, CSI_COLS_28)
+COL_ID = 1
+COL_MAC = 2
+COL_RSSI = 3
+COL_BW = 7
+COL_CHANNEL = 16
+COL_TS_US = 18
+COL_GAIN_COMP = 22
+COL_GAIN_AGC = 23
+COL_GAIN_FFT = 24
 
 
 def load_settings():
     cfg = {"threshold": DEFAULT_THRESHOLD, "rate": 4,
-           "label": "walk", "timer": 15}
+           "label": "walk", "timer": 15, "subject": "", "room": ""}
     if SETTINGS_PATH.is_file():
         try:
             cfg.update(json.loads(SETTINGS_PATH.read_text()))
@@ -105,6 +122,81 @@ def normalize_ltf_scale(csi):
     return out
 
 
+def parse_csi_record(line, *, compensate=True):
+    """Parse one CSI_DATA line -> (complex frame, metadata dict).
+
+    Uses rfind("CSI_DATA") so fused torn lines (packet 1 missing its tail +
+    newline before packet 2) recover the intact second frame cleanly, and
+    enforces len(row) in (25, 28) plus payload length == int(row[-3]).
+    """
+    s = line.strip()
+    idx = s.rfind("CSI_DATA")
+    if idx == -1:
+        raise ValueError("missing CSI_DATA")
+    row = next(csv.reader(StringIO(s[idx:])))
+    ncols = len(row)
+    if ncols not in CSI_VALID_COL_COUNTS:
+        raise ValueError(f"unexpected CSI column count {ncols}")
+    raw = json.loads(row[-1])
+    plen = int(row[-3])
+    if plen != len(raw) or len(raw) % 2 != 0:
+        raise ValueError("CSI length mismatch")
+    if ncols == CSI_COLS_28:
+        comp = float(row[COL_GAIN_COMP])
+        agc = int(row[COL_GAIN_AGC])
+        fft = int(row[COL_GAIN_FFT])
+    else:
+        comp, agc, fft = 1.0, None, None
+    scale = comp if (compensate and comp > 0) else 1.0
+    n = len(raw) // 2
+    frame = [complex(raw[2 * i + 1], raw[2 * i]) / scale for i in range(n)]
+    meta = {
+        "id": int(row[COL_ID]),
+        "mac": row[COL_MAC],
+        "rssi": int(row[COL_RSSI]),
+        "bw": int(row[COL_BW]),
+        "channel": int(row[COL_CHANNEL]),
+        "ts_us": int(row[COL_TS_US]),
+        "len": plen,
+        "fwi": int(row[-2]),
+        "ncols": ncols,
+        "compensate_gain": comp,
+        "agc_gain": agc,
+        "fft_gain": fft,
+    }
+    return frame, meta
+
+
+def parse_log_records(path, *, compensate=True):
+    """Single-pass log parser -> (frames_list, metas_list, skipped, marks).
+
+    Returns raw (non-LTF-normalized) frame lists plus per-frame header
+    metadata dicts so all downstream tools share one CSV/JSON/torn-line path.
+    """
+    frames, metas, marks = [], [], []
+    skipped = 0
+    with open(path, errors="replace") as f:
+        for line in f:
+            s = line.strip()
+            if s.startswith("MARK,"):
+                try:
+                    _, kind, label, packets, _ = s.split(",", 4)
+                    marks.append((kind, label, int(packets)))
+                except ValueError:
+                    skipped += 1
+                continue
+            if "CSI_DATA" not in s:
+                continue
+            try:
+                frame, meta = parse_csi_record(s, compensate=compensate)
+            except Exception:
+                skipped += 1
+                continue
+            frames.append(frame)
+            metas.append(meta)
+    return frames, metas, skipped, marks
+
+
 def parse_log(path):
     """Parse CSI_DATA lines -> (complex matrix, skipped, marks).
 
@@ -116,38 +208,7 @@ def parse_log(path):
     (see normalize_ltf_scale) so every consumer gets clean amplitudes.
     """
     import numpy as np
-    frames = []
-    skipped = 0
-    marks = []
-    with open(path) as f:
-        for line in f:
-            s = line.strip()
-            if s.startswith("MARK,"):
-                try:
-                    _, kind, label, packets, _ = s.split(",", 4)
-                    marks.append((kind, label, int(packets)))
-                except ValueError:
-                    skipped += 1
-                continue
-            idx = s.find("CSI_DATA")
-            if idx == -1:
-                continue
-            try:
-                row = next(csv.reader(StringIO(s[idx:])))
-                raw = json.loads(row[-1])
-                if int(row[-3]) != len(raw):
-                    skipped += 1
-                    continue
-                scale = float(row[22]) if len(row) == 28 else 1.0
-                if not scale > 0:  # zero/NaN gain: keep values as logged
-                    scale = 1.0
-                n = len(raw) // 2
-                # Firmware already multiplied by compensate_gain; undo it so
-                # amplitude does not carry the gain trajectory (see app_main.c).
-                frames.append([complex(raw[2 * i + 1], raw[2 * i]) / scale
-                               for i in range(n)])
-            except Exception:
-                skipped += 1  # malformed line: serial garbage happens
+    frames, _metas, skipped, marks = parse_log_records(path, compensate=True)
     return normalize_ltf_scale(np.array(frames)), skipped, marks
 
 
@@ -157,37 +218,56 @@ def parse_csi_line(line):
     Mirrors parse_log's compensation step so live and offline amplitudes
     match. HT-LTF flips need a window; Reader.snapshot() normalizes them.
     """
-    row = next(csv.reader(StringIO(line[line.index("CSI_DATA"):].strip())))
-    raw = json.loads(row[-1])
-    if int(row[-3]) != len(raw):
-        raise ValueError("CSI length mismatch")
-    scale = float(row[22]) if len(row) == 28 else 1.0
-    if not scale > 0:  # zero/NaN gain: keep values as logged
-        scale = 1.0
-    n = len(raw) // 2
-    return int(row[3]), [complex(raw[2 * i + 1], raw[2 * i]) / scale
-                         for i in range(n)]
+    frame, meta = parse_csi_record(line, compensate=True)
+    return meta["rssi"], frame
 
 
-def mark_line(kind, label, packets, mono=None):
+def _clean_mark_val(val):
+    if val is None:
+        return ""
+    return str(val).replace("\r", " ").replace("\n", " ").replace(",", " ").strip()
+
+
+def mark_line(kind, label, packets, mono=None, subject=None, room=None):
     """kind: START|END. No CSI_DATA substring, so parsers skip it safely.
 
     mono: server time.monotonic() at command arrival (or nearest sample).
-    Appended as a trailing ",mono=..." field. Old parsers split(",",4) and
-    ignore the wallclock tail, so they read these lines unchanged.
+    subject/room: optional trailing metadata fields (`subject=`, `room=`).
+    Old parsers split(",", 4) and ignore the tail, staying compatible.
     """
     wall = datetime.now().isoformat(timespec='seconds')
-    if mono is None:
-        return f"MARK,{kind},{label},{packets},{wall}\n"
-    return f"MARK,{kind},{label},{packets},{wall},mono={mono:.6f}\n"
+    extras = []
+    if mono is not None:
+        extras.append(f"mono={mono:.6f}")
+    subj = _clean_mark_val(subject)
+    if subj:
+        extras.append(f"subject={subj}")
+    rm = _clean_mark_val(room)
+    if rm:
+        extras.append(f"room={rm}")
+    suffix = ("," + ",".join(extras)) if extras else ""
+    return f"MARK,{kind},{_clean_mark_val(label) or 'event'},{packets},{wall}{suffix}\n"
+
+
+def mark_field(wallfield, key):
+    """Extract `<key>=value` suffix from a MARK line's tail field, or None."""
+    token = f",{key}="
+    try:
+        tail = str(wallfield).rsplit(token, 1)[1]
+        val = tail.split(",", 1)[0].strip()
+        return val or None
+    except IndexError:
+        return None
 
 
 def mark_mono(wallfield):
     """Extract mono= suffix from a MARK line's tail field (None if absent)."""
+    val = mark_field(wallfield, "mono")
+    if val is None:
+        return None
     try:
-        tail = str(wallfield).rsplit(",mono=", 1)[1]
-        return float(tail.split(",")[0])
-    except (IndexError, ValueError):
+        return float(val)
+    except ValueError:
         return None
 
 
@@ -598,16 +678,19 @@ class Reader(threading.Thread):
                 self._finish_window(interrupted=False)
             self.applied_seq = max(self.applied_seq, seq)
         elif op == "mark":
-            # ("mark", kind, label) legacy  |  ("mark", kind, label, mono, seq)
+            # ("mark", kind, label) | ("mark", kind, label, mono, seq[, subject, room])
             kind, label = cmd[1], cmd[2]
             mono = cmd[3] if len(cmd) > 3 else None
             seq = cmd[4] if len(cmd) > 4 else 0
+            subject = cmd[5] if len(cmd) > 5 else None
+            room = cmd[6] if len(cmd) > 6 else None
             if self.fh:
                 # file ordinal (not the global counter) so MARK overlay math
                 # in analyze_csi stays exact across recordings.
                 self.fh.write(mark_line(kind, label, self.file_n,
                                         mono if isinstance(mono, float)
-                                        else time.monotonic()))
+                                        else time.monotonic(),
+                                        subject=subject, room=room))
                 self.fh.flush()
                 self.mark_label = label if kind == "START" else None
             self.applied_seq = max(self.applied_seq, seq)

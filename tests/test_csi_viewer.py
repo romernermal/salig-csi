@@ -37,7 +37,7 @@ ROW_HEAD = ["CSI_DATA", "1", "1a:00:00:00:00:00", "-40", "11", "1", "0",
 
 
 def make_log(path, n_pkts=64, sub=8, seed=0, marks=True):
-    """Write a minimal but parser-identical capture (22-col rows)."""
+    """Write a minimal but parser-identical capture (25-col S3 rows)."""
     rng = np.random.default_rng(seed)
     with open(path, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -46,7 +46,8 @@ def make_log(path, n_pkts=64, sub=8, seed=0, marks=True):
             raw = []
             for v in base:
                 raw.extend([int(round(v * 100)), int(round(v * 70))])
-            row = list(ROW_HEAD) + [str(1_000_000 + k * 14000),
+            row = list(ROW_HEAD) + [str(1_000_000 + k * 10000),
+                                    "0", "47", "1",
                                     str(len(raw)), "0", json.dumps(raw)]
             w.writerow(row)
             if marks and k == 10:

@@ -32,7 +32,7 @@ from pathlib import Path
 
 MIN_FRAMES = 30
 TOP_K_DEFAULT = 10
-RATE_HZ_DEFAULT = 70.0
+RATE_HZ_DEFAULT = 100.0
 # Metric time constants (seconds). w=0.1 s is long enough to average out
 # single-frame monitor glitches, short enough to resolve a fall edge.
 STEP_SECS = 0.10       # half-width of the mean-level step
@@ -457,38 +457,25 @@ def _window_vars(sig, w: int):
 
 
 def _clip_hardware(path) -> dict | None:
-    """Channel/bandwidth/subcarriers/rate from every CSI_DATA header.
+    """Channel/bandwidth/subcarriers/rate via csi_core.parse_log_records.
 
-    Header fields only (no CSI parse). Rate is the median local_timestamp
-    delta over the whole clip, so a short stall or one corrupt stamp cannot
-    swing it the way a first-64-frames estimate did. None when unreadable.
+    Rate is the median local_timestamp delta over the whole clip, so a short
+    stall or one corrupt stamp cannot swing it the way a first-64-frames
+    estimate did. None when unreadable.
     """
-    import csv
-    from io import StringIO
-
     import numpy as np
+    from csi_core import parse_log_records
 
-    ch = bw = nsub = None
-    ts = []
     try:
-        with open(path) as f:
-            for line in f:
-                i = line.find("CSI_DATA")
-                if i == -1:
-                    continue
-                try:
-                    row = next(csv.reader(StringIO(line[i:].strip())))
-                    if ch is None:  # header fields are constant per clip
-                        bw = int(row[7])
-                        ch = int(row[16])
-                        nsub = int(row[-3]) // 2  # len: 25-col legacy or 28-col gain rows
-                    ts.append(int(row[18]))
-                except (ValueError, IndexError):
-                    continue
+        _frames, metas, _skipped, _marks = parse_log_records(path)
     except OSError:
         return None
-    if ch is None or nsub is None:
+    if not metas:
         return None
+    ch = metas[0]["channel"]
+    bw = metas[0]["bw"]
+    nsub = metas[0]["len"] // 2
+    ts = [m["ts_us"] for m in metas]
     d = np.diff(np.asarray(ts, dtype=float))
     d = d[d > 0]
     rate = float(1e6 / np.median(d)) if len(d) else 0.0

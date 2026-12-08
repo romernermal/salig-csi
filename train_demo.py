@@ -18,9 +18,8 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix, roc_auc_score
-from sklearn.model_selection import LeaveOneGroupOut, cross_val_predict
+from sklearn.model_selection import LeaveOneGroupOut
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -30,7 +29,6 @@ from csi_core import mark_spans, parse_log  # noqa: E402
 
 DATA = HERE / "dataset" / "cluttered"
 OUT = HERE / "models" / "demo_model.joblib"
-LIVE_THR = 0.6
 # Physics-preserving synthetic falls per real fall clip (train_fall.make_
 # synthetic: time-warp + per-subcarrier gain + subcarrier dropout). Set 0
 # to train on raw data only. Synthetic windows stay in their parent clip's
@@ -41,20 +39,25 @@ AUG_SEED = 0
 
 def load_event_windows(aug_per_fall=AUG_PER_FALL, seed=AUG_SEED):
     import numpy as np
-    X, y, groups, names = [], [], [], []
+    X, y, groups, syn, clip_fall, names = [], [], [], [], [], []
     rng = np.random.default_rng(seed)
+    tot_frames = tot_skipped = 0
     for path, clip in tf.discover_clips(DATA, True):
         if clip == "baseline":
             continue
-        m, _skipped, marks = parse_log(path)
+        m, skipped, marks = parse_log(path)
+        tot_frames += len(m)
+        tot_skipped += skipped
+        if skipped:
+            print(f"note {path.name}: frames={len(m)} skipped={skipped}")
         if len(m) < tf.WIN:
             continue
-        variants = [(m, marks)]
+        variants = [(m, marks, False)]
         for _ in range(aug_per_fall if clip == "fall" else 0):
             m2, mk2 = tf.make_synthetic(m, marks, rng)
-            variants.append((m2, mk2))
+            variants.append((m2, mk2, True))
         n = 0
-        for mm, mk in variants:
+        for mm, mk, is_syn in variants:
             spans = mark_spans(mk)
             S = tf.clip_series(mm)
             for i in range(0, len(mm) - tf.WIN + 1, tf.STEP):
@@ -63,10 +66,14 @@ def load_event_windows(aug_per_fall=AUG_PER_FALL, seed=AUG_SEED):
                 X.append(tf.featurize_window(S, i))
                 y.append(1 if (clip == "fall" and hit) else 0)
                 groups.append(str(path))  # parent clip: synthetics share it
+                syn.append(is_syn)
+                clip_fall.append(clip == "fall")
                 n += 1
         if n:
             names.append((str(path), clip, n))
-    return np.array(X), np.array(y), np.array(groups), names
+    print(f"loaded {len(names)} clips: frames={tot_frames} skipped={tot_skipped}")
+    return (np.array(X), np.array(y), np.array(groups),
+            np.array(syn), np.array(clip_fall), names)
 
 
 def main():
@@ -77,55 +84,69 @@ def main():
     ap.add_argument("--seed", type=int, default=AUG_SEED)
     ap.add_argument("--out", default=str(OUT),
                     help="bundle path (default models/demo_model.joblib)")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="evaluate and print OOF metrics without saving joblib")
     args = ap.parse_args()
     aug, out = max(0, args.aug), Path(args.out)
-    X, y, groups, names = load_event_windows(aug, args.seed)
-    print(f"clips={len(names)} event windows={len(y)} fall={y.mean():.1%} "
-          f"aug_per_fall={aug}")
+    X, y, groups, syn, clip_fall, names = load_event_windows(aug, args.seed)
+    real = ~syn
+    print(f"clips={len(names)} total_windows={len(y)} real_windows={int(real.sum())} "
+          f"real_fall={y[real].mean():.1%} aug_per_fall={aug}")
 
-    clf = RandomForestClassifier(n_estimators=200, class_weight="balanced",
-                                 random_state=0, n_jobs=4)
-    from joblib import parallel_backend
-    # threading backend: loky process pools hang here with one fold per
-    # clip; trees release the GIL, so threads still use the cores.
-    with parallel_backend("threading"):
-        p = cross_val_predict(clf, X, y, groups=groups, cv=LeaveOneGroupOut(),
-                              method="predict_proba")[:, 1]
+    p = np.zeros(len(y), dtype=float)
+    logo = LeaveOneGroupOut()
+    for tr, va in logo.split(X, y, groups):
+        fold_clf = tf.fit_rf(X[tr], y[tr], groups[tr])
+        col = tf.resolve_pos_col(fold_clf, positive=1)
+        p[va] = fold_clf.predict_proba(X[va])[:, col]
 
-    pred = p >= LIVE_THR
-    tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
-    print(f"\nleave-one-clip-out, event window level (thr={LIVE_THR}):")
-    print(f"  accuracy={(tp+tn)/len(y):.3f} precision={tp/max(tp+fp,1):.3f} "
-          f"recall={tp/max(tp+fn,1):.3f} auc={roc_auc_score(y, p):.3f}")
+    # Headline evaluation strictly on real-only held-out windows/clips
+    p_r, y_r, g_r, cf_r = p[real], y[real], groups[real], clip_fall[real]
+    thr_oof, rec_c, far_c, tp_c, fp_c, fn_c, tn_c = tf.select_oof_threshold(
+        p_r, g_r, cf_r, max_far=0.10,
+    )
+    pred = p_r >= thr_oof
+    tn, fp, fn, tp = confusion_matrix(y_r, pred, labels=[0, 1]).ravel()
+    print(f"\nleave-one-clip-out REAL-ONLY, event window level (OOF thr={thr_oof:.3f}):")
+    print(f"  accuracy={(tp+tn)/len(y_r):.3f} precision={tp/max(tp+fp,1):.3f} "
+          f"recall={tp/max(tp+fn,1):.3f} auc={roc_auc_score(y_r, p_r):.3f}")
     print(f"  tp{tp} fp{fp} fn{fn} tn{tn}")
 
-    u = np.unique(groups)
-    cmax = np.array([p[groups == c].max() for c in u])
-    cy = np.array([y[groups == c].max() for c in u])
-    print(f"\nclip level, max window prob: auc={roc_auc_score(cy, cmax):.3f}")
-    for thr in (0.5, 0.6, 0.7, 0.8, 0.9):
-        hit = cmax >= thr
-        print(f"  thr={thr:.1f} recall={hit[cy==1].mean():.2f} "
-              f"false-alarm={hit[cy==0].mean():.2f}")
+    u = np.unique(g_r)
+    cmax = np.array([p_r[g_r == c].max() for c in u])
+    cy = np.array([int(cf_r[g_r == c][0]) for c in u])
+    print(f"\nREAL-ONLY clip level, max window prob: auc={roc_auc_score(cy, cmax):.3f}")
+    print(f"  chosen OOF thr={thr_oof:.3f} (<=10% FAR): "
+          f"recall={rec_c:.3f} false-alarm={far_c:.3f} "
+          f"(tp={tp_c} fp={fp_c} fn={fn_c} tn={tn_c})")
 
-    # physics score alone (peak - post_peak), for the record: it does not
-    # discriminate well enough at 1.5 s to be a trigger, so the forest is.
-    delta = np.maximum(X[:, 1], X[:, 4]) - X[:, 10]
-    dmax = np.array([delta[groups == c].max() for c in u])
-    print(f"\nphysics rule alone (peak - post_peak), clip level: "
+    delta = np.maximum(X[real, 1], X[real, 4]) - X[real, 10]
+    dmax = np.array([delta[g_r == c].max() for c in u])
+    print(f"\nphysics rule alone (peak - post_peak), real clip level: "
           f"auc={roc_auc_score(cy, dmax):.3f}")
 
-    clf.fit(X, y)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": clf, "features": tf.FEATURES, "win": tf.WIN,
-                 "step": tf.STEP, "thr": tf.THR, "norm_span": tf.NORM_SPAN,
-                 "post_peak": tf.POST_PEAK, "classes": ["rest", "fall"],
-                 "positive": "fall", "trained_on": ["cluttered"],
-                 "labels": "mark-gated", "live_thr": LIVE_THR,
-                 "aug_per_fall": aug, "jump_excluded": True}, out)
-    print(f"\nsaved -> {out} ({out.stat().st_size // 1024} KiB)")
+    clf = tf.fit_rf(X, y, groups)
+    if not args.dry_run:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        bundle = {
+            "model": clf,
+            **tf.bundle_provenance(
+                ["rest", "fall"], "fall",
+                extra={
+                    "trained_on": ["cluttered"],
+                    "labels": "mark-gated",
+                    "live_thr": thr_oof,
+                    "aug_per_fall": aug,
+                    "jump_excluded": True,
+                },
+            ),
+        }
+        joblib.dump(bundle, out)
+        print(f"\nsaved -> {out} ({out.stat().st_size // 1024} KiB)")
+    else:
+        print("\n[dry-run] skipped saving bundle")
     print("importances:")
-    for f, imp in sorted(zip(tf.FEATURES, clf.feature_importances_),
+    for f, imp in sorted(zip(tf.FEATURES, tf.rf_feature_importances(clf)),
                          key=lambda t: -t[1]):
         print(f"  {f}: {imp:.3f}")
 

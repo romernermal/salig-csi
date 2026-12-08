@@ -246,8 +246,18 @@ class RecorderWindow(QMainWindow):
         form = QHBoxLayout()
         form.addWidget(QLabel("Label:"))
         self.label_edit = QLineEdit(str(self.cfg.get("label", "walk")))
-        self.label_edit.setMinimumWidth(120)
+        self.label_edit.setMinimumWidth(100)
         form.addWidget(self.label_edit, 1)
+        form.addWidget(QLabel("Subject:"))
+        self.subject_edit = QLineEdit(str(self.cfg.get("subject", "")))
+        self.subject_edit.setPlaceholderText("S1")
+        self.subject_edit.setMinimumWidth(70)
+        form.addWidget(self.subject_edit)
+        form.addWidget(QLabel("Room:"))
+        self.room_edit = QLineEdit(str(self.cfg.get("room", "")))
+        self.room_edit.setPlaceholderText("cluttered / non_cluttered")
+        self.room_edit.setMinimumWidth(110)
+        form.addWidget(self.room_edit)
         form.addWidget(QLabel("Timer s (0=manual):"))
         self.timer_spin = QSpinBox()
         self.timer_spin.setRange(0, 3600)
@@ -657,6 +667,8 @@ class RecorderWindow(QMainWindow):
         self.thr_edit.editingFinished.connect(self.persist)
         self.thr_fast_edit.editingFinished.connect(self.persist)
         self.label_edit.editingFinished.connect(self.persist)
+        self.subject_edit.editingFinished.connect(self.persist)
+        self.room_edit.editingFinished.connect(self.persist)
         self.timer_spin.valueChanged.connect(lambda _: self.persist())
         self.preroll_spin.valueChanged.connect(lambda _: self.persist())
         self.rate_combo.currentIndexChanged.connect(self._on_rate_change)
@@ -706,6 +718,8 @@ class RecorderWindow(QMainWindow):
             use_fast=self.use_fast_cb.isChecked(),
             rate=int(self.rate_combo.currentData()),
             label=self.label_edit.text(),
+            subject=self.subject_edit.text().strip(),
+            room=self.room_edit.text().strip(),
             timer=str(self.timer_spin.value()),
             preroll=str(self.preroll_spin.value()),
             automark=self.automark_cb.isChecked(),
@@ -908,14 +922,16 @@ class RecorderWindow(QMainWindow):
         if not self.session.recording:
             return
         label = self.label_edit.text().strip() or "event"
+        subj = self.subject_edit.text().strip() or None
+        rm = self.room_edit.text().strip() or None
         if self._mark_open is None:
-            self.reader.cmds.put(("mark", "START", label))
+            self.reader.cmds.put(("mark", "START", label, None, 0, subj, rm))
             self._mark_open = self.reader.packets
             self._mark_label = label
             self.mark_state.setText("● MARKING… (Space to end)")
             self._set_mark_style(True)
         else:
-            self.reader.cmds.put(("mark", "END", self._mark_label or label))
+            self.reader.cmds.put(("mark", "END", self._mark_label or label, None, 0, subj, rm))
             self._live_spans.append((self._mark_open, self.reader.packets))
             self._mark_open = None
             self._mark_label = None

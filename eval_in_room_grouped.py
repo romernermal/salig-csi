@@ -19,13 +19,12 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from joblib import parallel_backend
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import GroupKFold
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import train_fall as tf  # noqa: E402
 from eval_cross_room_grouped import (ROOMS, clip_level, load_room,  # noqa: E402
                                      metrics, summarize)
 
@@ -44,53 +43,53 @@ def run_room(room, aug, folds, seed):
           f"rows={len(y)} ({y.mean():.1%} fall); {time.time()-t0:.0f}s")
 
     gkf = GroupKFold(n_splits=folds)
-    all_win, all_clip, real_win, real_clip = [], [], [], []
+    real_win, real_clip = [], []
+    oof_real_p = np.zeros(len(y), dtype=float)
     for k, (tr, va) in enumerate(gkf.split(X, y, groups), 1):
         assert not (set(groups[tr]) & set(groups[va])), "group split across folds"
-        clf = RandomForestClassifier(n_estimators=200,
-                                     class_weight="balanced",
-                                     random_state=seed, n_jobs=4)
-        with parallel_backend("threading"):
-            clf.fit(X[tr], y[tr])
-        p = clf.predict_proba(X[va])[:, 1]
-
-        mw = metrics(y[va], p)
-        mc = clip_level(y[va], p, groups[va], clip_fall[va])
-        all_win.append(mw)
-        all_clip.append(mc)
-
+        clf = tf.fit_rf(X[tr], y[tr], groups[tr], random_state=seed)
+        col = tf.resolve_pos_col(clf, 1)
+        # Never evaluate held-out synthetic copies — filter va to real clips only
         real = ~syn[va]
-        mwr = metrics(y[va][real], p[real])
-        mcr = clip_level(y[va][real], p[real], groups[va][real],
+        assert not syn[va][real].any()
+        p_real = clf.predict_proba(X[va][real])[:, col]
+        oof_real_p[va[real]] = p_real
+
+        mwr = metrics(y[va][real], p_real)
+        mcr = clip_level(y[va][real], p_real, groups[va][real],
                          clip_fall[va][real])
         real_win.append(mwr)
         real_clip.append(mcr)
 
         print(f"  fold {k}: train {len(np.unique(groups[tr]))} groups / "
-              f"{len(tr)} rows | all window acc {mw['acc']:.3f} "
-              f"prec {mw['prec']:.3f} rec {mw['rec']:.3f} f1 {mw['f1']:.3f} "
-              f"auc {mw['auc']:.3f} | real-only window acc {mwr['acc']:.3f} "
+              f"{len(tr)} rows | real-only window acc {mwr['acc']:.3f} "
               f"prec {mwr['prec']:.3f} rec {mwr['rec']:.3f} "
-              f"f1 {mwr['f1']:.3f} auc {mwr['auc']:.3f}")
+              f"f1 {mwr['f1']:.3f} auc {mwr['auc']:.3f} | clip rec {mcr['rec']:.3f} auc {mcr['auc']:.3f}")
 
     def line(tag, rows):
         return (f"  {tag}: " + " ".join(
             f"{k}={summarize(rows, k)[0]:.3f}±{summarize(rows, k)[1]:.3f}"
             for k in ("acc", "prec", "rec", "f1", "auc")))
 
-    print(line("all window ", all_win))
-    print(line("all clip   ", all_clip))
-    print(line("real window", real_win))
-    print(line("real clip  ", real_clip))
-    print(f"  always-rest window acc: {1 - y.mean():.3f}; "
-          f"always-rest real-clip acc: {1 - real_falls / len(clips):.3f}")
+    real_all = ~syn
+    thr_oof, rec_oof, far_oof, tp_o, fp_o, fn_o, tn_o = tf.select_oof_threshold(
+        oof_real_p[real_all], groups[real_all], clip_fall[real_all], max_far=0.10,
+    )
+    print(line("real window (thr=0.5)", real_win))
+    print(line("real clip   (thr=0.5)", real_clip))
+    print(f"  OOF threshold (FAR<=10%): thr={thr_oof:.3f} clip_recall={rec_oof:.3f} "
+          f"clip_FAR={far_oof:.3f} (tp={tp_o} fp={fp_o} fn={fn_o} tn={tn_o})")
+    print(f"  always-rest real window acc: {1 - y[real_all].mean():.3f}; "
+          f"always-rest real clip acc: {1 - real_falls / len(clips):.3f}")
 
     return {
         "room": room,
         "counts": {"real_clips": len(clips), "real_falls": real_falls,
-                   "adl": adl, "baseline": baseline, "synthetic_falls": synth,
-                   "rows": int(len(y)), "fall_rate": float(y.mean())},
-        "all_window_folds": all_win, "all_clip_folds": all_clip,
+                   "adl": adl, "baseline": baseline, "synthetic_falls_train_only": synth,
+                   "real_rows": int(real_all.sum()), "real_fall_rate": float(y[real_all].mean())},
+        "oof_threshold": thr_oof,
+        "oof_clip_recall": rec_oof,
+        "oof_clip_far": far_oof,
         "real_window_folds": real_win, "real_clip_folds": real_clip,
     }
 

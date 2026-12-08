@@ -205,6 +205,50 @@ def test_feature_series_matches_loop():
           len(feature_series(z[:10], W=20)["mean"]) == 0)
 
 
+
+
+def test_torn_and_col_count_and_marks():
+    import json
+    import tempfile
+    from csi_core import mark_field, mark_line, parse_log
+
+    raw = [10, -20, 30, -40]
+    base = ["CSI_DATA", "1", "aa:bb:cc:dd:ee:ff", "-40", "0", "0", "0", "0",
+            "0", "0", "0", "0", "0", "0", "-90", "0", "11", "0", "12345",
+            "0", "64", "0"]
+    data = '"' + json.dumps(raw, separators=(",", ":")) + '"'
+    good25 = ",".join(base + ["4", "0", data])
+    # Torn 43-col fused line: broken prefix glued before a valid 25-col CSI_DATA row
+    torn_fused = ",".join(base[:18]) + good25
+    bad22 = ",".join(base[:19] + ["4", "0", data])   # 22 cols -> reject
+    bad30 = ",".join(base + ["1", "30", "4", "0", "0", "4", "0", data])  # 30 cols -> reject
+    truly_torn = ",".join(base[:22] + base[:18] + ["4", "0", data])  # single CSI_DATA, 43 cols -> reject
+
+    m1 = mark_line("START", "fall", 1, mono=12.5, subject="s03", room="cluttered")
+    m2 = mark_line("END", "fall", 2)
+
+    with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
+        f.write(good25 + "\n")
+        f.write(torn_fused + "\n")
+        f.write(bad22 + "\n")
+        f.write(bad30 + "\n")
+        f.write(truly_torn + "\n")
+        f.write(m1)
+        f.write(m2)
+        path = f.name
+    try:
+        frames, skipped, marks = parse_log(path)
+    finally:
+        Path(path).unlink()
+
+    check("good + fused torn CSI_DATA recovered (2 frames)", len(frames) == 2, len(frames))
+    check("invalid col counts + untorn 43-col skipped (3)", skipped == 3, skipped)
+    check("MARK START/END preserved with subject/room tail",
+          marks == [("START", "fall", 1), ("END", "fall", 2)], marks)
+    wf = m1.strip().split(",", 4)[4]
+    check("mark_field parses subject=", mark_field(wf, "subject") == "s03", wf)
+    check("mark_field parses room=", mark_field(wf, "room") == "cluttered", wf)
+
 if __name__ == "__main__":
     test_remove_spikes()
     test_normalize_ltf()
@@ -213,5 +257,6 @@ if __name__ == "__main__":
     test_trailing_zscore_matches_loop()
     test_parse_compensation()
     test_live_reader_clean()
+    test_torn_and_col_count_and_marks()
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
     sys.exit(1 if FAIL else 0)

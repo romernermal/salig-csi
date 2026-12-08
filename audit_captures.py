@@ -8,36 +8,15 @@ rate, residual hairline rate (isolated amplitude spikes still present
 after csi_core.parse_log's LTF/gain cleanup), MARK pairing, hardware mix.
 Writes nothing.
 """
-import csv
-import json
 import sys
-from collections import Counter, defaultdict
-from io import StringIO
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
-from csi_core import parse_log
+from csi_core import normalize_ltf_scale, parse_log_records
 
 RATIO, AREA = 2.0, 0.10  # diagnose_hairlines.py: >2x isolated, 10% of bins
-
-
-def raw_rows(path):
-    """(seq, first_word_invalid, len, channel, bandwidth) per CSI line."""
-    out = []
-    with open(path, errors="replace") as f:
-        for line in f:
-            i = line.find("CSI_DATA")
-            if i < 0:
-                continue
-            try:
-                row = next(csv.reader(StringIO(line[i:].strip())))
-                json.loads(row[-1])  # validate the payload is intact
-                out.append((int(row[1]), int(row[-2]), int(row[-3]),
-                            row[16], row[7]))
-            except (ValueError, IndexError, json.JSONDecodeError):
-                out.append(None)
-    return out
 
 
 def hairline_rate(csi):
@@ -57,30 +36,31 @@ def hairline_rate(csi):
 
 
 def scan_clip(path):
-    csi, skipped, marks = parse_log(path)
-    rows = [r for r in raw_rows(path) if r]
-    seqs = np.array([r[0] for r in rows], dtype=np.int64)
+    frames, metas, skipped, marks = parse_log_records(path)
+    csi = normalize_ltf_scale(np.array(frames)) if frames else np.empty((0, 0), complex)
+    seqs = np.array([m["id"] for m in metas], dtype=np.int64)
     uniq = np.unique(seqs)
     lost = int(uniq[-1] - uniq[0] + 1 - len(uniq)) if len(uniq) else 0
-    fwi = sum(1 for r in rows if r[1] != 0)
+    fwi = sum(1 for m in metas if m["fwi"] != 0)
     starts, ends = Counter(), Counter()
     for kind, label, _n in marks:
         (starts if kind == "START" else ends)[label] += 1
     return {
         "file": path.name,
-        "packets": len(rows),
+        "packets": len(metas),
         "skipped": skipped,
         "lost": lost,
         "fwi": fwi,
         "hairline": hairline_rate(csi) if len(csi) else 0.0,
         "marks": len(marks),
         "unpaired": sum((starts - ends).values()) + sum((ends - starts).values()),
-        "hw": Counter((r[3], r[4], r[2]) for r in rows).most_common(1),
+        "hw": Counter((str(m["channel"]), str(m["bw"]), m["len"])
+                      for m in metas).most_common(1),
     }
 
 
 def audit(folder):
-    clips = sorted(folder.glob("*.log"))
+    clips = [p for p in sorted(folder.glob("*.log")) if p.exists() and p.is_file()]
     if not clips:
         return None
     tot = Counter()

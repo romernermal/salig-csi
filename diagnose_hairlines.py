@@ -15,12 +15,11 @@ subcarriers move together, which separates a real packet-wide artifact
 from one noisy subcarrier.
 """
 import argparse
-import csv
-import json
-from io import StringIO
 from pathlib import Path
 
 import numpy as np
+
+from csi_core import parse_log_records
 
 ROOT = Path(__file__).resolve().parent
 REC = ROOT / "RECORDINGS"
@@ -35,31 +34,15 @@ def load(path):
     gains = (compensate_gain, agc_gain, fft_gain) for the 28-column
     firmware; None for the 25-column OLD format.
     """
-    frames, gains, rssi = [], [], []
-    bad = 0
-    with open(path, errors="replace") as f:
-        for line in f:
-            i = line.find("CSI_DATA")
-            if i < 0:
-                continue
-            try:
-                row = next(csv.reader(StringIO(line[i:].strip())))
-                raw = json.loads(row[-1])
-                if int(row[-3]) != len(raw) or len(raw) % 2:
-                    raise ValueError
-                r = np.asarray(raw, dtype=float)
-                frames.append(r[1::2] + 1j * r[0::2])
-                rssi.append(int(row[3]))
-                gains.append((float(row[22]), int(row[23]), int(row[24]))
-                             if len(row) == 28 else None)
-            except (ValueError, IndexError, json.JSONDecodeError):
-                bad += 1
+    frames, metas, bad, _marks = parse_log_records(path, compensate=False)
     if not frames:
         return np.empty((0, 0), complex), None, bad
+    gains = [(m["compensate_gain"], m["agc_gain"], m["fft_gain"])
+             if m["ncols"] == 28 else None for m in metas]
     n = max(set(map(len, frames)), key=list(map(len, frames)).count)
     keep = [i for i, z in enumerate(frames) if len(z) == n]
     bad += len(frames) - len(keep)
-    a = np.asarray([frames[i] for i in keep])
+    a = np.asarray([frames[i] for i in keep], dtype=complex)
     g = [gains[i] for i in keep] if gains and gains[0] is not None else None
     return a, g, bad
 
@@ -102,6 +85,8 @@ def scan_folder(folder, fix=False):
              "base_same": 0, "base_change": 0, "base_exc": 0, "base_pairs": 0,
              "half_only": 0, "half_checked": 0}
     for path in sorted(folder.glob("*.log")):
+        if not path.exists() or not path.is_file():
+            continue
         a, g, bad = load(path)
         if fix:
             from csi_core import normalize_ltf_scale

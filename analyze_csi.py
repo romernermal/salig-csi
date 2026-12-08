@@ -12,10 +12,8 @@ Usage: python3 analyze_csi.py [--packets] [--windowed|--packet|--both] baseline.
   mean |Δamp| bars only, unsmoothed. --both: stacked companion views.
   Packet views are single-log only.
 """
-import csv
 import os
 import sys
-from io import StringIO
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,44 +21,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 
 from csi_core import (feature_series, mark_mono, mark_spans,
-                      parse_log as _parse, variance_of)
+                      parse_log as _parse, parse_log_records, variance_of)
 
 WINDOW = 20  # sliding-window size in packets (must match csi_core)
 
-# Column roles per esp-csi DATA_COLUMNS_NAMES (verified against live logs).
-TS_COL = 18  # local_timestamp: device microseconds
-ID_COL = 1   # tx packet counter (gaps = loss or silence)
 
-
-def _iter_csi_rows(path):
-    """Yield parsed CSV rows for exactly the lines csi_core.parse_log accepts.
-
-    Single offline source of truth for row acceptance (mirrors _parse
-    line-for-line: MARK skip, CSI_DATA search, JSON + len check, complex
-    build). csi_core stays frozen; every offline helper below consumes
-    this, so frame indices stay aligned across parsers by construction.
-    (A torn line at file start once stretched the whole time axis +7.5s
-    for one parser but not the other — never again.)
-    """
-    import json
-    with open(path) as f:
-        for line in f:
-            s = line.strip()
-            if s.startswith("MARK,"):
-                continue
-            idx = s.find("CSI_DATA")
-            if idx == -1:
-                continue
-            try:
-                row = next(csv.reader(StringIO(s[idx:])))
-                raw = json.loads(row[-1])
-                if int(row[-3]) != len(raw):
-                    continue
-                n = len(raw) // 2
-                [complex(raw[2 * i + 1], raw[2 * i]) for i in range(n)]
-            except Exception:
-                continue
-            yield row
 
 
 def _unwrap_interp(t):
@@ -79,16 +44,9 @@ def _unwrap_interp(t):
 
 def parse_timing(path):
     """Per-accepted-frame (timestamps_us, ids); index i == frame i."""
-    ts, ids = [], []
-    for row in _iter_csi_rows(path):
-        try:
-            ts.append(float(int(row[TS_COL])))
-        except Exception:
-            ts.append(float("nan"))
-        try:
-            ids.append(int(row[ID_COL]))
-        except Exception:
-            ids.append(-1)
+    _frames, metas, _skipped, _marks = parse_log_records(path)
+    ts = [float(m["ts_us"]) for m in metas]
+    ids = [m["id"] for m in metas]
     return _unwrap_interp(np.array(ts, dtype=float)), np.array(ids,
                                                                dtype=np.int64)
 
@@ -118,7 +76,7 @@ def parse_mark_details(path):
                 continue
             try:
                 _, kind, label, packets, tail = s.split(",", 4)
-                wall = tail.split(",mono=")[0]
+                wall = tail.split(",", 1)[0]
                 out.append((kind, label, int(packets), wall,
                             mark_mono(tail)))
             except ValueError:
@@ -129,27 +87,17 @@ def parse_mark_details(path):
 def packet_deltas(path):
     """Per-packet mean |Δamp| + per-packet X, aligned by construction.
 
-    Single pass with _parse-identical acceptance (same skips, same order),
-    capturing amplitude + device-µs alongside — so index i here is frame i
-    of csi_core.parse_log output, guaranteed. Offline-only; csi_core frozen.
+    Reads via csi_core.parse_log_records so frame i matches csi_core.parse_log.
     delta[i] = mean over kept subcarriers of |amp[i]-amp[i-1]|, delta[0]=0.
     No smoothing: the noise floor is the point. Ragged widths
     (mixed radio modes) truncate to the narrowest. Returns
     (delta, x_seconds, used_time); x falls back to arange when <2 stamps.
     """
-    import json
-    amps, tss = [], []
-    for row in _iter_csi_rows(path):
-        raw = json.loads(row[-1])
-        n = len(raw) // 2
-        amps.append(np.abs(np.array([complex(raw[2 * i + 1], raw[2 * i])
-                                     for i in range(n)], dtype=complex)))
-        try:
-            tss.append(float(int(row[TS_COL])))
-        except Exception:
-            tss.append(float("nan"))
-    if not amps:
+    frames, metas, _skipped, _marks = parse_log_records(path)
+    if not frames:
         return np.array([]), np.array([]), False
+    amps = [np.abs(np.asarray(f, dtype=complex)) for f in frames]
+    tss = [float(m["ts_us"]) for m in metas]
     try:
         A = np.array(amps)
     except ValueError:

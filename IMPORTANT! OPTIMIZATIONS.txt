@@ -1,72 +1,42 @@
 🚀 The 4 "Great Optimizations" for 1 TX + 1 RX
-Updated 2026-12-08 — plan/ledger only, no code changed. Paths are relative to this folder.
+Updated 2026-12-08 — corrected after hardware/firmware verification and audit-fixes.
 
-1. Eliminate the 21.8% Packet Loss (Firmware Optimization)
-Your agent discovered that printing 1,228 bytes of text per packet is saturating the USB serial link, causing you to lose 1 out of every 5 packets.
+1. Packet Loss & Framing (Firmware & Parser Reality Check)
+- Verified telemetry on disk and in `firmware_refs/csi_recv/app_main.c` + `sdkconfig.defaults`:
+  - Current `dataset/` (213 clips) and `captures/` are **HT20 (`bw=0`), `len=256` signed `int8` bytes = 128 complex subcarriers at ~100 Hz (99.8 Hz median) with <0.6% packet loss (0.33% mean)** over native USB-Serial/JTAG (`CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`).
+  - Only legacy `stat_fall_captures/fall_legacy/` (30 clips) is **HT40 (`bw=1`), `len=384` signed `int8` bytes = 192 complex subcarriers at ~70 Hz (69.6 Hz median) with ~23.4% packet loss**.
+  - NOTE (correction to prior text): Espressif ESP32-S3 CSI buffers are `int8_t` (`info->buf[i]`, 256 bytes in HT20 or 384 bytes in HT40), NOT `384 int16` (which would be 768 bytes).
+- Parser status (implemented in `audit-fixes`):
+  - `csi_core.parse_csi_record` / `parse_log_records` is the single CSV/JSON parser used by `csi_core.py`, `csi_viewer.py`, `analyze_csi.py`, `statistical_fall_detection.py`, `audit_captures.py`, and `diagnose_hairlines.py`.
+  - Uses `rfind("CSI_DATA")` to recover intact packets from torn 43-column fused lines, rejects malformed rows (`len(row) not in (25, 28)` or length mismatch), and surfaces `frames`/`skipped` in all training and evaluation scripts.
+  - Future binary framing (if added later) must emit a `FORMAT` banner + length prefix while keeping legacy `csv-int8-text` compatibility.
 
-The Fix: Switch the firmware from printing ASCII text to sending raw Binary data (384 bytes per packet).
+2. Fix the Overfitting & Evaluation Protocol (ML Optimization — Implemented)
+- All RandomForest constructors now go through `train_fall.make_rf()` / `train_fall.fit_rf()`:
+  - `max_depth=10`, `n_estimators=200`, `class_weight="balanced"`.
+  - `CalibratedClassifierCV` using explicit `GroupKFold` clip splits (never window-level CV).
+  - `set_rf_n_jobs()` sets `n_jobs=1` recursively on inner estimators of calibrated wrappers at live inference.
+- Provenance & positive class safety:
+  - Bundles record `rate_hz` (`100.0`), `format` (`csv-int8-text`), `parser_version` (`2.1`), `train_date`, `classes`, and `positive`.
+  - Fall probability column is resolved via `resolve_pos_col()` from `classes_` (never assumed index `1`).
+  - `WIN=200, STEP=100, NORM_SPAN=500, POST_PEAK=(20, 150)` derive from `rate_hz=100.0` via `window_params()`.
+- Threshold & honest metrics:
+  - Alert threshold selected from grouped OOF real-clip probabilities where `<=10%` of quiet/ADL clips trigger >=1 window (`select_oof_threshold()`), replacing fixed `0.5` / `fall_thr=0.95`.
+  - Synthetic copies may stay in training folds, never in held-out evaluation folds or headline tables.
 
-The Impact: This alone increases your data rate by 40%, makes the signal cleaner, and reduces jitter. It's a two-day firmware task — the parser side is NOT a "quick update" (see files below).
+3. The "Crowd" Training (Data Optimization — Next Collection Run)
+- Collect 5 missing empty-room baselines in `non_cluttered` plus 20 crowd clips across both `non_cluttered` and `cluttered` (4 walkers + 1 faller, `MARK START/END` around the fall, `subject=` and `room=` recorded via UI/CLI).
+- See `RECORDING_PLAN.md` for exact protocol, counts, and naming.
+- Note: dataset/`crowd` clips and `dataset/non_cluttered/baseline` still need collection + retraining before updating committed `.joblib` bundles.
 
-⚠ Correction: 384 bytes = 384 int16 values = 192 complex subcarriers, NOT 384 integers. A naive int8 read silently halves every feature and the model still "works".
-
-Files affected:
-- Firmware: esp-csi/examples/get-started/csi_recv/main/app_main.c:183-217 (replace the ets_printf CSV header + decimal loop). TX csi_send firmware needs no change.
-- Core: csi_core.py:108-151 parse_log, :154-169 parse_csi_line, :369-638 Reader (:474-476 decode/split, :481, :488), :648-657 count_packets. Keep normalize_ltf_scale (:72-105).
-- Forked parsers to collapse into csi_core: analyze_csi.py:35-63, csi_viewer.py:82-119, statistical_fall_detection.py:466-485, audit_captures.py:25-40, diagnose_hairlines.py:32-64, csi_dashboard.py:215-259, fix_mark_labels.py:12, wisense/wisense/core/connection.py:287-330.
-- Tests: tests/test_csi_core.py:85-155, tests/test_stat_fall.py:125-136,334-345, tests/test_csi_viewer.py:35-56.
-- Docs: documentation.md:54,89-107; AGENTS.md:42-51,60-71.
-- Regression run for every parse_log consumer: both recorders, dashboard, live_demo, train_*, eval_*, select_features, replay/calibrate.
-
-⚠ Framing: raw bytes can contain 0x0A ('\n') and MARK text lines share the stream. Need a length-prefixed frame + a FORMAT banner, and keep text parsing for old logs — otherwise all 284 existing captures become unreadable at once.
-
-2. Fix the Overfitting (ML Optimization)
-Remember when the agent proved your 0.99 AUC was a mirage because the Random Forest was memorizing the room?
-
-The Fix: Limit max_depth=10 in the Random Forest. Use CalibratedClassifierCV — with cv=GroupKFold(...) and the existing groups, or windows from one clip leak into calibration and the probabilities are inflated.
-
-The Impact: ~10 minutes if applied in all 8 places at once, not one file.
-
-⚠ Correction: "0.58 → 0.74" is AUC, not accuracy (results_cross_room_grouped.md:47,104). Current window accuracy (0.877 / 0.853) is BELOW always-rest (0.889 / 0.880). Do not judge this change by accuracy until the threshold is derived from grouped OOF probabilities.
-
-Files affected:
-- All 8 RF constructors: train_fall.py:411, train_demo.py:86, train_cross_env.py:42, eval_cross_room_grouped.py:121,139, eval_in_room_grouped.py:50, select_features.py:109,146. Put max_depth + calibration in one make_rf() in train_fall.py and import it everywhere, or reported numbers stop being comparable.
-- Bundle save/load: train_fall.py:439-441,540-574; train_demo.py:120-125; train_cross_env.py:67-75; csi_dashboard.py:183-197 (n_jobs=1 at :197 — a calibrated wrapper does not expose it the same way); live_demo.py:38-42.
-- Invalidated artifacts: models/*.joblib, fall_model.joblib, results_*.json/.md.
-
-3. The "Crowd" Training (Data Optimization)
-Even without a mesh, you can train a 1-node model to ignore crowds.
-
-The Fix: Get 5 friends. Have 4 walk around. Have 1 fall. Record 20 clips. Add these to your dataset and retrain.
-
-The Impact: The single node will learn to use Gait Periodicity (walking is rhythmic, falling is a sudden stop) to distinguish a fall from a crowd. When judges ask about crowds, you can show them the training data.
-
-Files affected: dataset/<room>/<class>/*.log layout (train_fall.py:18-19,76-91) — add a crowd/ class under both cluttered and non_cluttered; fall supervision inside a crowd clip comes from MARK spans (train_fall.py:13-17, eval_cross_room_grouped.py:62-67); do not let IGNORED_NAMES (train_fall.py:64-67) drop them. Optionally stamp subject= into csi_core.mark_line:172-182 so folds can split by person. All joblib bundles + result files regenerate.
-
-4. Directional Antennas (Hardware Optimization)
-Instead of buying more ESP32s, buy two $5 2.4 GHz directional antennas (or reflectors) and attach them to the boards.
-
-The Impact: It tightens the Fresnel Zone, eliminates multipath clutter from the sides, and instantly doubles your sensing range.
-
-⚠ Hardware only, no code file, but amplitude/phase statistics shift: recalibrate stat_calibration.json / statistical_fall_detection.py and retrain all models after the swap.
+4. Directional Antennas (Hardware Optimization — Optional Future Swap)
+- Attach two 2.4 GHz directional antennas/reflectors to tighten the Fresnel zone and reduce side-wall multipath clutter.
+- Recalibrate `stat_calibration.json` and retrain models after any antenna swap.
 
 ────────────────────────────────────────────────────────────
-
-🛠 Also worth doing (ranked; targets are exact)
-
-P0 — do before #1 / #2
-1. Model bundles carry no format or provenance. Add format, parser_version, rate_hz, train_date at the save sites (train_fall.py:439-441, train_demo.py:120-125, train_cross_env.py:67-75) and refuse mismatch at load (csi_dashboard.py:183-197, live_demo.py:38-42). Otherwise a model trained on pre-binary logs loads against binary logs and silently scores garbage. This deliberately invalidates old bundles.
-2. Grouped calibration folds — covered in #2 above; use the groups already built at train_fall.py:402-416 / eval_cross_room_grouped.py:117.
-3. Derive the fall threshold from grouped OOF probabilities instead of the hardcoded 0.5 / fall_thr=0.95 in captures/settings.json (train_fall.py:555). class_weight="balanced" inflates scores at ~11% fall prevalence, so fixed thresholds select an unmeasured operating point.
-4. Format banner from firmware (FORMAT,2) instead of the len(row)==28 column sniff (csi_core.py:141,164). Current S3 firmware emits 25 columns, so the gain-division path is dormant. Share one column table with statistical_fall_detection.py:482-485 (hardcoded row[7], row[16], row[18]).
-5. One make_rf() in train_fall.py, imported everywhere — covered in #2 above.
-6. Stop discarding parse_log's skipped count: produced at csi_core.py:120-151, dropped at train_fall.py:343, train_demo.py:49, eval_cross_room_grouped.py:51. Print frames/skipped per clip; that is exactly the packet loss #1 is meant to fix.
-
-P1 — honesty and upkeep
-7. stat_calibration.json is stale: rate_hz=100 and subcarriers=128 (:3,:11) while real logs parse to 192 subcarriers at ~72 Hz. Recalibrate, derive live windows from rate_hz (csi_dashboard.py:74-75), and stop hardcoding 70 Hz for peak time (train_fall.py:580). Note: documentation.md is correct about HT40/192 — the stale artifact is the JSON.
-8. "Class 1 = fall" is assumed at 8 sites: live_demo.py:56, csi_dashboard.py:761,1723, eval_cross_room_grouped.py:126,143, train_cross_env.py:90,94, select_features.py:118. Resolve the fall column once from model.classes_.
-9. Report says "leave-one-clip-out" but the code runs 5-fold GroupKFold (train_fall.py:21,416). Fix the wording or the method.
-10. Add subject= / room= to MARK lines (csi_core.py:172-182; the parser's split(",",4) at :127 ignores extra fields, so old logs survive) so crowd clips can be split by person, not by window.
-11. csi_dashboard.py:2038,2072 binds 0.0.0.0 by default — exposing calibration and recordings to the LAN. Default to 127.0.0.1; pass --host explicitly for phone demos.
-12. Version the /tmp feature cache in select_features.py:41-61 on csi_core mtime + FEATURES, or stale rankings survive a parser change.
-13. Any of #1-#3 makes csi-project.tar.gz stale — rebuild it before sharing.
+🛠 Audit Hygiene Status (Completed in `audit-fixes`)
+- Versioned `/tmp` feature cache (`select_features.py`) on `PARSER_VERSION`, `csi_core.py` mtime, `WIN/STEP/NORM_SPAN`, and `DATA`.
+- Fixed "leave-one-clip-out" wording to "grouped N-fold clip CV (GroupKFold)".
+- Added optional `subject=` / `room=` trailing fields to `csi_core.mark_line()` and recorder UIs/APIs (backward compatible with `split(",", 4)`).
+- Guarded `rglob`/`glob` against broken symlinks (`.exists()`), ignored stale MARK text labels when folder defines class, and pruned broken `Jump*.log` symlinks in `stat_fall_captures/adl/`.
+- `csi_dashboard.py` now defaults `--host` to `127.0.0.1` (pass `--host 0.0.0.0` explicitly for LAN/phone demos) and `ReplaySerial` defaults `hz=100.0`.

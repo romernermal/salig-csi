@@ -18,8 +18,7 @@ span take the span label, else the clip class.
 data root layout: dataset/<environment>/<class>/*.log, so --dir
 dataset/non_cluttered trains one room and --dir dataset pools both rooms.
 Modes: binary (--pos fall[,...], rest = negative) or multiclass
-(no --pos: every folder class). Validation: leave-one-clip-out (GroupKFold,
-groups = source clip). Never window-split.
+(no --pos: every folder class). Validation: grouped clip CV (GroupKFold, groups = source clip). Never window-split.
 Features are z-scored against a trailing 5 s baseline per clip
 (csi_core.trailing_zscore), so every value is in local standard deviations
 rather than raw rad^2 / amplitude units. That removes the room- and
@@ -42,12 +41,29 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 MODELS = HERE / "models"
 
-from csi_core import (feature_series, mark_spans, parse_log as core_parse,
+import csi_core
+from csi_core import (DATA_FORMAT, PARSER_VERSION, RATE_HZ,
+                      feature_series, mark_spans, parse_log as core_parse,
                       remove_hairlines, trailing_zscore)
 
-WIN, STEP, THR = 140, 70, 3.0
-NORM_SPAN = 350  # 5 s at ~70 Hz: causal baseline for the per-clip z-score
-POST_PEAK = (14, 105)  # 0.2..1.5 s after the peak spike, in packets @70 Hz
+RF_ESTIMATORS = 200
+RF_MAX_DEPTH = 10
+CALIB_FOLDS = 5
+CALIB_METHOD = "sigmoid"
+THR = 3.0
+
+
+def window_params(rate_hz=RATE_HZ):
+    """Derive (WIN, STEP, NORM_SPAN, POST_PEAK) in packets from capture rate_hz."""
+    r = float(rate_hz)
+    win = max(20, int(round(2.0 * r)))
+    step = max(1, int(round(1.0 * r)))
+    norm_span = max(20, int(round(5.0 * r)))
+    post_peak = (max(1, int(round(0.2 * r))), max(2, int(round(1.5 * r))))
+    return win, step, norm_span, post_peak
+
+
+WIN, STEP, NORM_SPAN, POST_PEAK = window_params(RATE_HZ)
 BASE_FEATURES = ["mean_mean", "mean_max", "max_mean", "max_max", "amp_mean",
                  "amp_max", "rise", "dur", "tail_quiet", "fast_max",
                  "post_peak"]
@@ -80,7 +96,7 @@ def discover_clips(root, by_folder):
     root = Path(root)
     paths = sorted(root.rglob("*.log")) if by_folder else sorted(root.glob("*.log"))
     for p in paths:
-        if not p.is_file():
+        if not (p.exists() and p.is_file()):
             continue
         cls = p.parent.name.strip().lower() if by_folder else clip_class(p)
         if cls in IGNORED_NAMES:
@@ -337,40 +353,51 @@ def make_synthetic(m, marks, rng, warp=(0.80, 1.25)):
     return m2, rescale_marks(marks, f)
 
 
-def window_rows(path, clip, classes, pos, use_marks=True):
-    """Returns (X, y_idx_or_None, clip). y None when clip not in classes."""
+def window_rows(path, clip, classes, pos, use_marks=True, return_stats=False):
+    """Returns (X, y_or_None, clip) or (..., frames, skipped) when return_stats=True."""
     import numpy as np
-    m, _skipped, marks = core_parse(path)
+    m, skipped, marks = core_parse(path)
+    if skipped:
+        print(f"note {Path(path).name}: frames={len(m)} skipped={skipped}")
     if len(m) < WIN:
-        return np.zeros((0, len(FEATURES))), None, clip
+        res = (np.zeros((0, len(FEATURES))), None, clip)
+        return (*res, len(m), skipped) if return_stats else res
     spans = mark_spans(marks) if use_marks else []
     S = clip_series(m)
     feats, ys = [], []
     for i in range(0, len(m) - WIN + 1, STEP):
         lo, hi = i, i + WIN
         lab = None
-        for _l, s, e in spans:
-            e = e if e is not None else s
-            if s < hi and e > lo:  # overlap
-                lab = _l.strip().lower()
-                break
+        if use_marks:
+            for _l, s, e in spans:
+                e = e if e is not None else s
+                if s < hi and e > lo:  # overlap
+                    lab = _l.strip().lower()
+                    break
         lab = lab or clip
         if classes is not None and lab not in classes:
             continue  # outside this model's class set
         feats.append(featurize_window(S, i))
         ys.append(lab)
     if not feats:
-        return np.zeros((0, len(FEATURES))), None, clip
-    return np.array(feats), ys, clip
+        res = (np.zeros((0, len(FEATURES))), None, clip)
+        return (*res, len(m), skipped) if return_stats else res
+    res = (np.array(feats), ys, clip)
+    return (*res, len(m), skipped) if return_stats else res
 
 
 def load_dataset(root, by_folder, classes):
     import numpy as np
     Xs, ys, groups, names = [], [], [], []
+    tot_frames = tot_skipped = 0
     for p, clip in discover_clips(root, by_folder):
         try:
-            Xi, yi, _ = window_rows(p, clip, classes, None,
-                                    use_marks=not by_folder)
+            Xi, yi, _, n_fr, n_sk = window_rows(
+                p, clip, classes, None,
+                use_marks=not by_folder, return_stats=True,
+            )
+            tot_frames += n_fr
+            tot_skipped += n_sk
         except Exception as e:
             print(f"skip {p.name}: {e}")
             continue
@@ -381,6 +408,7 @@ def load_dataset(root, by_folder, classes):
         ys += yi
         groups += [str(p)] * len(Xi)
         names.append((str(p), clip, len(Xi)))
+    print(f"dataset {Path(root).name}: clips={len(names)} frames={tot_frames} skipped={tot_skipped}")
     if not Xs:
         return None
     return np.vstack(Xs), ys, groups, names
@@ -396,10 +424,152 @@ def encode_labels(ys, pos, classes):
     return np.array([idx[y] for y in ys]), uniq
 
 
-def train_report(X, y, groups, names, class_names, out_dir=None):
-    import numpy as np
+def make_rf(n_estimators=RF_ESTIMATORS, max_depth=RF_MAX_DEPTH,
+            random_state=0, n_jobs=4):
+    """Canonical RandomForest constructor shared across all train/eval scripts."""
     from sklearn.ensemble import RandomForestClassifier
-    from sklearn.model_selection import GroupKFold, cross_val_predict
+    return RandomForestClassifier(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        class_weight="balanced",
+        random_state=random_state,
+        n_jobs=n_jobs,
+    )
+
+
+def fit_rf(X, y, groups=None, *, n_estimators=RF_ESTIMATORS,
+           max_depth=RF_MAX_DEPTH, random_state=0, n_jobs=4,
+           calibrate=True, cal_folds=CALIB_FOLDS, method=CALIB_METHOD):
+    """Fit make_rf(), wrapped in CalibratedClassifierCV with GroupKFold when valid."""
+    import numpy as np
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.model_selection import GroupKFold
+
+    base = make_rf(n_estimators=n_estimators, max_depth=max_depth,
+                   random_state=random_state, n_jobs=n_jobs)
+    if calibrate and groups is not None:
+        uniq_g = np.unique(groups)
+        n_splits = min(cal_folds, len(uniq_g))
+        if n_splits >= 2:
+            splits = [
+                (tr, va)
+                for tr, va in GroupKFold(n_splits=n_splits).split(X, y, groups)
+                if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 1
+            ]
+            if len(splits) >= 2:
+                cal = CalibratedClassifierCV(base, method=method, cv=splits)
+                cal.fit(X, y)
+                return cal
+    base.fit(X, y)
+    return base
+
+
+def set_rf_n_jobs(model, n_jobs=1):
+    """Set n_jobs on a bare RandomForest OR inner estimators of CalibratedClassifierCV."""
+    if model is None:
+        return
+    if hasattr(model, "n_jobs"):
+        model.n_jobs = n_jobs
+    if hasattr(model, "estimator") and hasattr(model.estimator, "n_jobs"):
+        model.estimator.n_jobs = n_jobs
+    for cc in getattr(model, "calibrated_classifiers_", []) or []:
+        est = getattr(cc, "estimator", None)
+        if est is not None and hasattr(est, "n_jobs"):
+            est.n_jobs = n_jobs
+
+
+def resolve_pos_col(clf, positive=1, classes=None):
+    """Resolve the positive/fall column index from clf.classes_ (never assume index 1)."""
+    cls = list(getattr(clf, "classes_", []))
+    if not cls:
+        raise ValueError("classifier exposes no classes_")
+    if positive in cls:
+        return cls.index(positive)
+    if classes is not None and positive in classes:
+        idx = list(classes).index(positive)
+        if idx in cls:
+            return cls.index(idx)
+    if len(cls) == 2 and 1 in cls:
+        return cls.index(1)
+    raise ValueError(f"positive class {positive!r} not in model.classes_={cls}")
+
+
+def rf_feature_importances(clf):
+    """Return feature_importances_ for bare RF or average across calibrated folds."""
+    import numpy as np
+    if hasattr(clf, "feature_importances_"):
+        return clf.feature_importances_
+    ccs = getattr(clf, "calibrated_classifiers_", None)
+    if ccs:
+        imps = [cc.estimator.feature_importances_ for cc in ccs
+                if hasattr(getattr(cc, "estimator", None), "feature_importances_")]
+        if imps:
+            return np.mean(imps, axis=0)
+    return np.zeros(len(FEATURES), dtype=float)
+
+
+def select_oof_threshold(probs, groups, clip_is_fall, max_far=0.10):
+    """Pick lowest threshold on real grouped OOF clip max probs with clip FAR <= max_far."""
+    import numpy as np
+    probs = np.asarray(probs, dtype=float)
+    groups = np.asarray(groups)
+    clip_is_fall = np.asarray(clip_is_fall, dtype=bool)
+    uniq = np.unique(groups)
+    cmax = np.array([probs[groups == g].max() for g in uniq], dtype=float)
+    cy = np.array([int(clip_is_fall[groups == g].any()) for g in uniq], dtype=int)
+    pos = cmax[cy == 1]
+    neg = cmax[cy == 0]
+    if len(pos) == 0 or len(neg) == 0:
+        return 0.5, 0.0, 0.0, 0, 0, 0, 0
+    cands = sorted(set([0.0, 1.0, *cmax.tolist(), *(v + 1e-6 for v in neg.tolist())]))
+    best = None
+    for thr in cands:
+        tp = int((pos >= thr).sum())
+        fn = int(len(pos) - tp)
+        fp = int((neg >= thr).sum())
+        tn = int(len(neg) - fp)
+        far = fp / len(neg)
+        rec = tp / len(pos)
+        if far <= max_far + 1e-12:
+            # Maximize recall, then minimize FAR, then prefer smallest threshold meeting constraint.
+            key = (rec, -far, -thr)
+            if best is None or key > best[0]:
+                best = (key, (float(min(1.0, thr)), rec, far, tp, fp, fn, tn))
+    if best is None:
+        thr = float(min(1.0, neg.max() + 1e-6))
+        tp = int((pos >= thr).sum())
+        fp = int((neg >= thr).sum())
+        return thr, tp / len(pos), fp / len(neg), tp, fp, len(pos) - tp, len(neg) - fp
+    return best[1]
+
+
+def bundle_provenance(classes, positive, *, rate_hz=RATE_HZ,
+                      win=None, step=None, thr=None, norm_span=None,
+                      post_peak=None, extra=None):
+    """Standard provenance + DSP contract keys stored in every .joblib bundle."""
+    d_win, d_step, d_span, d_post = window_params(rate_hz)
+    out = {
+        "features": list(FEATURES),
+        "win": int(win if win is not None else d_win),
+        "step": int(step if step is not None else d_step),
+        "thr": float(thr if thr is not None else THR),
+        "norm_span": int(norm_span if norm_span is not None else d_span),
+        "post_peak": tuple(post_peak if post_peak is not None else d_post),
+        "rate_hz": float(rate_hz),
+        "format": DATA_FORMAT,
+        "parser_version": PARSER_VERSION,
+        "train_date": datetime.now().isoformat(timespec="seconds"),
+        "classes": list(classes),
+        "positive": positive,
+    }
+    if extra:
+        out.update(extra)
+    return out
+
+
+def train_report(X, y, groups, names, class_names, out_dir=None, dry_run=False):
+    import numpy as np
+    from sklearn.model_selection import GroupKFold
     from sklearn.metrics import confusion_matrix, classification_report
     from collections import Counter
     print(f"clips={len(names)} windows={len(y)}")
@@ -407,21 +577,33 @@ def train_report(X, y, groups, names, class_names, out_dir=None):
     for _n, c, k in names:
         cc[c] += 1
     print("clip counts:", dict(sorted(cc.items())))
+    groups_arr = np.asarray(groups)
     ncv = max(2, min(len(names), 5))
-    clf = RandomForestClassifier(n_estimators=200, class_weight="balanced",
-                                 random_state=0, n_jobs=4)
-    from joblib import parallel_backend
-    with parallel_backend("threading"):  # loky pools hang on many folds here
-        pred = cross_val_predict(clf, X, y, groups=groups,
-                                 cv=GroupKFold(n_splits=ncv))
+    gkf = GroupKFold(n_splits=ncv)
+    oof_probs = np.zeros((len(y), len(class_names)), dtype=float)
+    pred = np.zeros(len(y), dtype=int)
+    for tr, va in gkf.split(X, y, groups_arr):
+        fold_clf = fit_rf(X[tr], y[tr], groups_arr[tr])
+        pr = fold_clf.predict_proba(X[va])
+        # map fold columns if fold missed a class
+        for j, c_id in enumerate(fold_clf.classes_):
+            oof_probs[va, int(c_id)] = pr[:, j]
+        pred[va] = oof_probs[va].argmax(axis=1)
     cm = confusion_matrix(y, pred, labels=list(range(len(class_names))))
     rep = classification_report(y, pred, labels=list(range(len(class_names))),
                                 target_names=class_names, zero_division=0)
-    print(f"leave-one-clip-out accuracy={(pred == y).mean():.3f}")
+    print(f"grouped {ncv}-fold clip CV (GroupKFold) accuracy={(pred == y).mean():.3f}")
     print(cm)
     print(rep)
-    clf.fit(X, y)
-    imps = sorted(zip(FEATURES, clf.feature_importances_), key=lambda t: -t[1])
+    live_thr = 0.5
+    if len(class_names) == 2 and 1 in set(y.tolist()):
+        live_thr, rec, far, tp, fp, fn, tn = select_oof_threshold(
+            oof_probs[:, 1], groups_arr, y == 1, max_far=0.10,
+        )
+        print(f"OOF threshold (FAR<=10%): thr={live_thr:.3f} clip_recall={rec:.3f} "
+              f"clip_FAR={far:.3f} (tp={tp} fp={fp} fn={fn} tn={tn})")
+    clf = fit_rf(X, y, groups_arr)
+    imps = sorted(zip(FEATURES, rf_feature_importances(clf)), key=lambda t: -t[1])
     print("importances:")
     for f, imp in imps:
         print(f"  {f}: {imp:.3f}")
@@ -433,12 +615,14 @@ def train_report(X, y, groups, names, class_names, out_dir=None):
     lines += [f"  {f}: {imp:.3f}" for f, imp in imps]
     for n, c, k in names:
         lines.append(f"  clip {n} class={c} windows={k}")
-    if out_dir:
+    if out_dir and not dry_run:
         import joblib
         out_dir.mkdir(parents=True, exist_ok=True)
-        joblib.dump({"model": clf, "features": FEATURES, "win": WIN,
-                     "step": STEP, "thr": THR, "norm_span": NORM_SPAN,
-                     "classes": class_names}, out_dir / "model.joblib")
+        pos_name = class_names[1] if len(class_names) == 2 else None
+        bundle = {"model": clf, **bundle_provenance(
+            class_names, pos_name, extra={"live_thr": live_thr}
+        )}
+        joblib.dump(bundle, out_dir / "model.joblib")
         (out_dir / "report.txt").write_text("\n".join(lines) + "\n")
         print(f"saved -> {out_dir}/model.joblib + report.txt")
     return clf
@@ -511,7 +695,7 @@ def cmd_delete(name):
         print("kept")
 
 
-def cmd_train(name, pos):
+def cmd_train(name, pos, dry_run=False):
     import json
     import numpy as np
     dest = MODELS / name
@@ -534,7 +718,7 @@ def cmd_train(name, pos):
         if len(uniq) < 2:
             sys.exit(f"need 2+ classes, found {uniq}")
         y, class_names = encode_labels(ys, None, uniq)
-    train_report(X, y, groups, names, class_names, out_dir=dest)
+    train_report(X, y, groups, names, class_names, out_dir=dest, dry_run=dry_run)
 
 
 def cmd_predict(model_name, logfile, verbose):
@@ -555,10 +739,12 @@ def cmd_predict(model_name, logfile, verbose):
     WIN, STEP, THR = b.get("win", WIN), b.get("step", STEP), b.get("thr", THR)
     classes = b.get("classes", [])
     m, skipped, marks = core_parse(logfile)
+    if skipped:
+        print(f"note {Path(logfile).name}: frames={len(m)} skipped={skipped}")
     if len(m) < WIN:
         sys.exit("clip too short for one window")
     clf = b["model"]
-    clf.n_jobs = 1  # n_jobs=-1 parallel overhead per call dwarfs a 10-feature predict
+    set_rf_n_jobs(clf, 1)
     S = clip_series(m, span)
     rows, probs, ms = [], [], []
     for i in range(0, len(m) - WIN + 1, STEP):
@@ -577,7 +763,7 @@ def cmd_predict(model_name, logfile, verbose):
     frac = {(c): float((np.array([r[1] for r in rows]) == c).mean()) for c in classes}
     print(f"file: {logfile}  windows={len(rows)} model={model_name}")
     print(f"verdict: {top_cls}  confidence={top_conf:.2f} "
-          f"(peak window {peak_i}, ~{peak_i * STEP / 70:.1f}s in)")
+          f"(peak window {peak_i}, ~{peak_i * STEP / b.get('rate_hz', RATE_HZ):.1f}s in)")
     print(f"window share: {', '.join(f'{c}={frac[c]:.0%}' for c in classes)}")
     print(f"inference: mean {ms.mean():.3f}ms p99 {np.percentile(ms, 99):.3f}ms per window")
     spans = mark_spans(marks)
@@ -618,6 +804,7 @@ def main():
     ap.add_argument("--predict", nargs=2, metavar=("NAME", "LOG"),
                     help="score a log with a trained model")
     ap.add_argument("--verbose", action="store_true", help="per-window table")
+    ap.add_argument("--dry-run", action="store_true", help="evaluate without saving")
     args = ap.parse_args()
     WIN, STEP = args.win, args.step
 
@@ -632,7 +819,7 @@ def main():
         return cmd_new(args.new, args.src, classes)
     if args.train:
         pos = {p.strip().lower() for p in args.pos.split(",") if p.strip()}
-        return cmd_train(args.train, pos)
+        return cmd_train(args.train, pos, dry_run=args.dry_run)
     if args.predict:
         return cmd_predict(args.predict[0], args.predict[1], args.verbose)
 
@@ -648,7 +835,7 @@ def main():
     y, class_names = encode_labels(ys, pos, None)
     if len(set(y)) < 2:
         sys.exit(f"--pos {sorted(pos)} matches nothing/all: check class names")
-    train_report(X, y, groups, names, class_names)
+    train_report(X, y, groups, names, class_names, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":

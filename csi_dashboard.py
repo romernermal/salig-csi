@@ -76,13 +76,13 @@ LIVE_TAIL = 300  # frames normalised per tick (>= LIVE_BUF, covers ~3 s)
 LIVE_HZ = 10.0  # display pipeline rate: DSP + publish (recording ignores it)
 STAT_EVERY = 4  # run the ~27 ms stat-fall detector every N live ticks
 RF_HZ = 5.0  # fall inference rate: a 2 s window every 0.2 s
-RF_TAIL = 900  # frames per score, same snapshot live_demo.py uses
+RF_TAIL = 1000  # frames per score (~10 s at 100 Hz; >= WIN+POST_PEAK+NORM_SPAN)
 RF_GATE = 2.5  # motion peak (sigma) below which a window never alarms
 RF_HOLD = 4.0  # seconds the red screen stays up after the last hit
 SIM_SECS = 3.0  # Dev tab fake fall: flat, ramp, plateau, decay
 CAL_TOL = 0.05  # stopwatch mark -> ring-buffer stamp tolerance (seconds)
 RF_CAL_SECS = 10.0  # few-shot fall calibration: 2 s quiet, 5 s fall, 3 s quiet
-WF_DEPTH = 300  # waterfall rows kept (≈4 s at the ~72 Hz effective rate)
+WF_DEPTH = 400  # waterfall rows kept (~4 s at 100 Hz)
 MOBILE_HZ = 5.0  # phone broadcast rate (same verdict the laptop shows)
 MOBILE_CAP = 6  # concurrent phone clients (each SSE client = one thread)
 MOBILE_EVENTS = 40  # dispatch-log entries kept server-side across reloads
@@ -119,6 +119,8 @@ cfg.setdefault("use_statfall", False)
 cfg["use_statfall"] = False  # stat tool retired here: RF owns the verdict
 cfg.setdefault("fall_thr", 0.5)
 cfg.setdefault("location", "Room 1")  # shown in the contact app's dispatch log
+cfg.setdefault("subject", "")
+cfg.setdefault("room", "")
 cfg.setdefault("preroll", "5")
 cfg.setdefault("show", {"mean": True, "max": True, "fast": True,
                         "amp": True, "thr": True, "base": True,
@@ -194,7 +196,14 @@ def load_rf_model():
                            f"— retrain to use the new ones")
         if b.get("post_peak") != tf.POST_PEAK:
             raise ValueError("post_peak differs from train_fall.py — retrain")
-        b["model"].n_jobs = 1  # per-call joblib overhead dwarfs 200 trees
+        if (b.get("format") != tf.DATA_FORMAT
+                or b.get("parser_version") != tf.PARSER_VERSION
+                or b.get("rate_hz") != tf.RATE_HZ):
+            raise ValueError("model provenance/rate_hz/format differs — retrain")
+        tf.set_rf_n_jobs(b["model"], 1)  # per-call joblib overhead dwarfs trees (even calibrated)
+        b["pos_col"] = tf.resolve_pos_col(
+            b["model"], positive=b.get("positive", "fall"), classes=b.get("classes"),
+        )
         return b, tf, None
     except Exception as e:  # missing sklearn/joblib/model: UI says so
         return None, None, f"fall model: {e}"
@@ -221,7 +230,7 @@ class ReplaySerial:
     Only the transport differs, so --log exercises the real pipeline.
     """
 
-    def __init__(self, path, hz=72.0, on_loop=None):
+    def __init__(self, path, hz=100.0, on_loop=None):
         self.path = Path(path)
         self.on_loop = on_loop  # e.g. Reader.reset_frames: each pass is fresh
         self.lines = []
@@ -758,7 +767,7 @@ def rf_worker():
                     x = np.array([rf_tf.featurize_window(S, i)])
                     if rf_bundle.get("n_features"):
                         x = x[:, :rf_bundle["n_features"]]
-                    p = float(rf_bundle["model"].predict_proba(x)[0][1])
+                    p = float(rf_bundle["model"].predict_proba(x)[0][rf_bundle["pos_col"]])
                     peak = float(S["score"][i:i + rf_tf.WIN].max())
                     thr = _f(cfg.get("fall_thr", 0.5), 0.5)
                     hit = peak >= RF_GATE and p > thr
@@ -967,6 +976,10 @@ def api_set_settings():
                 cfg[k] = str(b[k])
         if "location" in b:  # dispatch-log room name, shown on the phones
             cfg["location"] = (str(b["location"]).strip()[:60] or "Room 1")
+        if "subject" in b:
+            cfg["subject"] = str(b["subject"]).strip()[:40]
+        if "room" in b:
+            cfg["room"] = str(b["room"]).strip()[:60]
         if isinstance(b.get("show"), dict):
             cfg["show"].update({k: bool(v) for k, v in b["show"].items()})
         persist()
@@ -1391,13 +1404,16 @@ def api_record_start():
     secs = _i(b.get("timer", cfg.get("timer", 15)), 15)
     pre = _i(b.get("preroll", cfg.get("preroll", 5)), 0)
     note = (b.get("note") or "").strip()
+    subject = str(b.get("subject", cfg.get("subject", ""))).strip()[:40]
+    room = str(b.get("room", cfg.get("room", ""))).strip()[:60]
     # Check-and-start under one lock: concurrent double-taps must not queue
     # two ("start",...) cmds (the Reader would orphan file A opening B).
     # next_seq is inlined (it takes the same lock — calling it here would
     # deadlock). Cold starts hold this across check_port (≤0.5s), delaying
     # status polls by one cycle at most.
     with lock:
-        cfg.update(label=label, timer=str(secs), preroll=str(pre))
+        cfg.update(label=label, timer=str(secs), preroll=str(pre),
+                   subject=subject, room=room)
         persist()
         if session.recording or pending is not None:
             return jsonify({"error": "already recording/starting"}), 400
@@ -1463,16 +1479,18 @@ def api_record_mark():
     seq = next_seq()
     with lock:
         mo = mark_open
+        subject = str(b.get("subject", cfg.get("subject", ""))).strip()[:40] or None
+        room = str(b.get("room", cfg.get("room") or cfg.get("location", ""))).strip()[:60] or None
         if action == "start" or (action == "toggle" and mo is None):
             label = current_label()
-            reader.cmds.put(("mark", "START", label, arr, seq))
+            reader.cmds.put(("mark", "START", label, arr, seq, subject, room))
             mark_open = reader.packets
             mark_open_mono = arr
             mark_open_label = label
             return jsonify({"marking": True, "seq": seq})
         else:
             label = mark_open_label or current_label()
-            reader.cmds.put(("mark", "END", label, arr, seq))
+            reader.cmds.put(("mark", "END", label, arr, seq, subject, room))
             if mo is not None:
                 live_spans.append((mo, reader.packets))
             mark_open = None
@@ -1720,7 +1738,7 @@ def api_calibrate_stopwatch():
         X = np.array([rf_tf.featurize_window(S, i) for i in starts])
         if rf_bundle.get("n_features"):
             X = X[:, :rf_bundle["n_features"]]
-        return rf_bundle["model"].predict_proba(X)[:, 1]
+        return rf_bundle["model"].predict_proba(X)[:, rf_bundle["pos_col"]]
 
     fall_p = score(fall_starts)
     base_p = score(base_starts)
@@ -2035,7 +2053,8 @@ if __name__ == "__main__":
     import sys
     ap = argparse.ArgumentParser(description="CSI dashboard (laptop server)")
     ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="bind address (pass 0.0.0.0 for LAN phones)")
     ap.add_argument("--log", help="replay a saved .log instead of the serial port")
     ap.add_argument("--thr", type=float,
                     help="fall probability threshold (default 0.5)")
