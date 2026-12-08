@@ -1,0 +1,591 @@
+2026-10-08 18:38:08 silence started (packets=1088, recording=False, rssi=-58)
+2026-10-08 18:38:18 recovered after 9.6s (packets=1098)
+2026-10-08 18:38:26 silence started (packets=1590, recording=False, rssi=-59)
+2026-10-08 18:38:28 silence started (packets=1599, recording=False, rssi=-64)
+2026-10-08 18:38:32 silence started (packets=1787, recording=False, rssi=-67)
+2026-10-08 18:38:43 recovered after 10.4s (packets=6)
+2026-10-08 18:38:53 silence started (packets=490, recording=False, rssi=-73)
+2026-10-08 18:39:05 recovered after 12.5s (packets=494)
+2026-10-08 18:39:34 silence started (packets=2421, recording=False, rssi=-55)
+2026-10-08 18:39:44 recovered after 10.0s (packets=2433)
+2026-10-08 18:40:09 silence started (packets=3121, recording=False, rssi=-69)
+2026-10-08 18:40:13 silence started (packets=234, recording=False, rssi=-68)
+2026-10-08 18:40:23 recovered after 10.0s (packets=250)
+2026-10-08 18:41:33 silence started (packets=4983, recording=False, rssi=-56)
+2026-10-08 18:41:39 recovered after 5.1s (packets=4985)
+2026-10-08 18:41:45 silence started (packets=5359, recording=False, rssi=-55)
+2026-10-08 18:41:55 recovered after 10.0s (packets=5363)
+2026-10-08 18:41:57 silence started (packets=5478, recording=False, rssi=-56)
+2026-10-08 18:42:11 recovered after 14.0s (packets=5483)
+2026-10-08 18:42:24 silence started (packets=6244, recording=False, rssi=-62)
+2026-10-08 18:42:33 recovered after 9.7s (packets=6261)
+2026-10-11 17:26:43 window closed t_20261011_172643.log n=0 span=0.61s
+2026-10-11 17:49:32 window closed t_20261011_174931.log n=0 span=0.30s
+2026-10-11 17:53:19 window closed gate_20261011_175319.log n=0 span=0.30s
+2026-10-11 17:53:22 window closed pend_20261011_175322.log n=0
+2026-10-12 21:05:53 window closed test123_20261012_210536.log n=1114 span=16.03s
+2026-10-12 21:13:21 window closed testagain_20261012_211306.log n=969 span=15.00s
+2026-10-12 21:20:44 window closed t_20261012_212043.log n=0 span=1.11s
+2026-10-12 21:39:08 window closed bacas0_20261012_213906.log n=148 span=2.07s
+2026-10-12 21:39:34 window closed labrador0_20261012_213919.log n=1079 span=15.00s
+2026-10-12 21:39:57 window closed labrador1_20261012_213942.log n=1055 span=15.00s
+2026-10-12 23:19:48 silence started (packets=61589, recording=False, rssi=-51)
+2026-10-12 23:19:53 silence started (packets=61776, recording=False, rssi=-54)
+2026-10-12 23:19:56 silence started (packets=61844, recording=False, rssi=-53)
+2026-10-19 21:08:35 window closed smoke_20261019_210820.log n=1500 span=15.00s
+2026-10-19 21:08:57 window closed smoke1_20261019_210842.log n=1494 span=15.00s
+2026-10-19 21:09:32 window closed smoke2_20261019_210917.log n=1493 span=15.00s
+2026-10-21 22:38:26 window closed livecheck_20261021_223820.log n=597 span=6.00s
+2026-10-25 09:58:29 silence started (packets=67931, recording=False, rssi=-48)
+2026-10-25 09:58:34 recovered after 5.3s (packets=67976)
+2026-10-25 09:59:23 silence started (packets=72583, recording=False, rssi=-46)
+2026-10-25 09:59:28 silence started (packets=72812, recording=False, rssi=-46)
+2026-10-25 10:00:22 silence started (packets=78114, recording=False, rssi=-53)
+2026-10-25 10:00:44 recovered after 21.9s (packets=78134)
+2026-10-25 10:01:15 silence started (packets=43, recording=False, rssi=-48)
+2026-10-25 10:02:17 recovered after 62.1s (packets=45)
+2026-10-25 10:02:17 silence started (packets=51, recording=False, rssi=-49)
+2026-10-25 10:02:22 recovered after 4.3s (packets=59)
+2026-10-25 10:02:24 silence started (packets=80, recording=False, rssi=-47)
+2026-10-25 10:04:18 recovered after 114.5s (packets=85)
+2026-10-25 10:04:25 silence started (packets=195, recording=False, rssi=-46)
+2026-10-25 11:01:35 window closed ui10hz_20261025_110120.log n=1498 span=15.00s
+2026-10-25 11:11:00 window closed smoke2_20261025_111053.log n=572 span=6.00s
+2026-10-25 11:12:03 window closed acc_20261025_111154.log n=780 span=8.00s
+2026-10-25 11:13:26 silence started (packets=8986, recording=False, rssi=-48)
+2026-10-27 23:09:15 window closed rfcheck_20261027_230910.log n=360 span=5.00s
+2026-10-27 23:09:33 silence started (packets=3, recording=False, rssi=-42)
+2026-10-27 23:55:50 silence started (packets=2, recording=False, rssi=-42)
+2026-10-27 23:59:21 mobile: victim calling Amma +94771234567 at 23:59:21
+2026-10-27 23:59:23 dev: simulated fall for 10s (prob 0.99)
+2026-10-27 23:59:43 dev: simulated fall for 2s (prob 0.99)
+2026-10-28 00:01:15 dev: simulated fall for 6s (prob 0.99)
+2026-10-28 00:01:27 window closed mobcheck_20261028_000124.log n=214 span=3.00s
+2026-10-28 00:04:22 silence started (packets=7, recording=False, rssi=-41)
+2026-10-28 00:04:48 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 00:04:49 mobile: victim calling Amma +94771234567 at 00:04:49
+2026-10-28 00:17:42 silence started (packets=5, recording=False, rssi=-42)
+2026-10-28 05:52:53 dev: simulated fall for 8s (prob 0.99)
+2026-10-28 05:53:18 mobile: victim calling Amma +94771234567 at 05:53:18
+2026-10-28 05:54:06 window closed audit_test_20261028_055358.log n=577 span=8.00s
+2026-10-28 06:00:46 silence started (packets=4, recording=False, rssi=-42)
+2026-10-28 06:01:01 dev: simulated fall for 6s (prob 0.99)
+2026-10-28 06:01:11 window closed safety_test_20261028_060059.log n=864 span=12.00s
+2026-10-28 06:35:59 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 06:36:58 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 06:37:28 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 11:22:29 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 11:23:26 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 11:54:27 silence started (packets=164863, recording=False, rssi=-79)
+2026-10-28 12:14:21 auto-calibrate: n=100 p95=0.385 thr=0.54
+2026-10-28 12:16:42 recovered after 1335.6s (packets=164885)
+2026-10-28 12:16:45 auto-calibrate: n=100 p95=0.360 thr=0.51
+2026-10-28 12:17:23 auto-calibrate: n=100 p95=0.890 thr=0.90 (noisy room — noise floor 0.89, threshold clamped to 0.90)
+2026-10-28 12:24:36 few-shot calibrate: base=0.400 peak=0.900 thr=0.65
+2026-10-28 12:25:04 few-shot calibrate: base=0.400 peak=0.900 thr=0.65
+2026-10-28 12:25:39 few-shot calibrate: base=0.400 peak=0.900 thr=0.65
+2026-10-28 12:25:50 few-shot calibrate: base=0.900 peak=0.990 thr=0.90 (fall 0.99 vs noise 0.90 too close — threshold clamped to 0.90)
+2026-10-28 12:26:00 few-shot calibrate: base=0.900 peak=0.200 thr=0.55 (fall peak 0.20 barely above noise 0.90 — retry the fall)
+2026-10-28 12:26:29 few-shot calibrate: base=0.400 peak=0.900 thr=0.65
+2026-10-28 12:26:39 few-shot calibrate: base=0.900 peak=0.990 thr=0.90 (fall 0.99 vs noise 0.90 too close — threshold clamped to 0.90)
+2026-10-28 12:26:50 few-shot calibrate: base=0.150 peak=0.200 thr=0.50
+2026-10-28 12:27:53 few-shot calibrate: base=0.400 peak=0.900 thr=0.65
+2026-10-28 12:27:54 silence started (packets=1201, recording=False, rssi=-45)
+2026-10-28 12:28:02 recovered after 7.5s (packets=1223)
+2026-10-28 12:29:27 few-shot calibrate: base=0.620 peak=0.910 thr=0.77
+2026-10-28 12:29:29 silence started (packets=9737, recording=False, rssi=-59)
+2026-10-28 12:32:34 few-shot calibrate: base=0.400 peak=0.900 thr=0.65
+2026-10-28 12:34:51 few-shot calibrate: base=0.540 peak=0.425 thr=0.50 (fall peak 0.42 barely above noise 0.54 — retry the fall)
+2026-10-28 12:35:10 few-shot calibrate: base=0.480 peak=0.460 thr=0.50 (fall peak 0.46 barely above noise 0.48 — retry the fall)
+2026-10-28 12:35:56 few-shot calibrate: base=0.450 peak=0.370 thr=0.50 (fall peak 0.37 barely above noise 0.45 — retry the fall)
+2026-10-28 12:36:28 few-shot calibrate: base=0.320 peak=0.515 thr=0.50
+2026-10-28 12:42:03 silence started (packets=43750, recording=False, rssi=-45)
+2026-10-28 12:42:16 recovered after 13.3s (packets=43765)
+2026-10-28 12:46:15 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 12:47:52 silence started (packets=22008, recording=False, rssi=-53)
+2026-10-28 13:00:18 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:00:50 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:10:31 silence started (packets=21543, recording=False, rssi=-38)
+2026-10-28 13:18:45 dev: alarms MUTED
+2026-10-28 13:18:45 dev: alarms unmuted
+2026-10-28 13:18:45 dev: alarms MUTED
+2026-10-28 13:18:45 dev: alarms unmuted
+2026-10-28 13:19:45 dev: alarms unmuted
+2026-10-28 13:20:05 dev: alarms MUTED
+2026-10-28 13:20:06 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:20:07 dev: alarms unmuted
+2026-10-28 13:20:15 dev: alarms unmuted
+2026-10-28 13:21:12 dev: alarms MUTED
+2026-10-28 13:21:12 dev: simulated fall for 14s (prob 0.99)
+2026-10-28 13:21:13 dev: alarms unmuted
+2026-10-28 13:21:19 dev: alarms unmuted
+2026-10-28 13:22:13 dev: alarms MUTED
+2026-10-28 13:22:14 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:22:15 dev: alarms unmuted
+2026-10-28 13:22:21 dev: alarms unmuted
+2026-10-28 13:22:29 dev: alarms unmuted
+2026-10-28 13:23:02 dev: simulated fall for 1s (prob 0.99)
+2026-10-28 13:23:08 dev: simulated fall for 20s (prob 0.99)
+2026-10-28 13:23:14 dev: simulated fall for 1s (prob 0.99)
+2026-10-28 13:23:15 dev: simulated fall for 20s (prob 0.99)
+2026-10-28 13:23:17 dev: simulated fall for 1s (prob 0.99)
+2026-10-28 13:23:22 dev: simulated fall for 20s (prob 0.99)
+2026-10-28 13:23:28 dev: alarms unmuted
+2026-10-28 13:23:28 dev: simulated fall for 1s (prob 0.99)
+2026-10-28 13:24:27 dev: alarms unmuted
+2026-10-28 13:27:26 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:27:43 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:28:09 silence started (packets=18705, recording=False, rssi=-50)
+2026-10-28 13:31:22 dev: alarms MUTED
+2026-10-28 13:31:23 dev: alarms unmuted
+2026-10-28 13:31:24 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:33:40 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:33:47 dev: alarms MUTED
+2026-10-28 13:33:47 dev: alarms unmuted
+2026-10-28 13:33:48 dev: alarms MUTED
+2026-10-28 13:33:49 dev: alarms unmuted
+2026-10-28 13:33:50 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 13:37:08 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:05:32 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:05:44 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:06:53 dev: simulated fall for 1s (prob 0.99)
+2026-10-28 14:07:26 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:08:03 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:08:11 dev: alarms MUTED
+2026-10-28 14:08:12 dev: alarms unmuted
+2026-10-28 14:08:15 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:10:23 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:11:41 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:11:59 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:12:42 dev: simulated fall for 25s (prob 0.99)
+2026-10-28 14:15:26 dev: simulated fall for 25s (prob 0.99)
+2026-10-28 14:18:22 dev: simulated fall for 25s (prob 0.99)
+2026-10-28 14:20:29 dev: simulated fall for 1s (prob 0.99)
+2026-10-28 14:42:57 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:43:36 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 14:51:00 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 15:15:57 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 15:16:00 dev: alarms MUTED
+2026-10-28 15:16:03 dev: alarms unmuted
+2026-10-28 15:16:06 dev: alarms MUTED
+2026-10-28 15:16:06 dev: alarms unmuted
+2026-10-28 15:16:10 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 15:16:12 dev: alarms MUTED
+2026-10-28 15:16:25 dev: alarms unmuted
+2026-10-28 15:19:09 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 15:35:12 few-shot calibrate: base=0.405 peak=0.515 thr=0.50
+2026-10-28 15:36:13 dev: alarms MUTED
+2026-10-28 15:37:11 dev: alarms unmuted
+2026-10-28 15:37:31 silence started (packets=16594, recording=False, rssi=-49)
+2026-10-28 15:37:51 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 15:38:34 dev: alarms MUTED
+2026-10-28 18:18:15 dev: simulated fall for 3s (prob 0.99)
+2026-10-28 19:12:24 dev: simulated fall for 3s (prob 0.99)
+2026-10-28 20:01:46 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:02:32 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:02:34 mobile: victim calling cosmix 09975027466 at 20:02:34
+2026-10-28 20:03:01 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:03:03 mobile: victim calling cosmix 09975027466 at 20:03:03
+2026-10-28 20:24:35 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:24:37 mobile: victim calling ttt 09975027466 at 20:24:37
+2026-10-28 20:25:25 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:25:27 mobile: victim calling ttt 09975027466 at 20:25:27
+2026-10-28 20:25:40 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:26:27 mobile: victim calling ttt 09975027466 at 20:26:27
+2026-10-28 20:26:48 mobile: victim calling ttt 09975027466 at 20:26:48
+2026-10-28 20:27:11 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 20:27:13 mobile: victim calling ttt 09975027466 at 20:27:13
+2026-10-28 20:29:35 mobile: victim calling ttt 09975027466 at 20:29:35
+2026-10-28 20:43:18 mobile: victim calling Primary Test 15555550100 at 20:43:18
+2026-10-28 20:43:23 mobile: victim calling Backup Test 15555550199 at 20:43:23
+2026-10-28 20:44:01 mobile: victim calling Primary Test 15555550100 at 20:44:01
+2026-10-28 20:44:02 mobile: victim calling Backup Test 15555550199 at 20:44:02
+2026-10-28 20:47:16 mobile: victim calling Primary Test 15555550100 at 20:47:16
+2026-10-28 20:48:05 mobile: victim calling Primary Test 15555550100 at 20:48:05
+2026-10-28 20:51:22 dev: simulated fall for 10s (prob 0.99)
+2026-10-28 22:34:53 silence started (packets=3671, recording=False, rssi=-31)
+2026-10-28 22:35:57 recovered after 64.6s (packets=3688)
+2026-10-28 22:38:35 few-shot calibrate: base=0.705 peak=0.480 thr=0.59 (fall peak 0.48 barely above noise 0.70 — retry the fall)
+2026-10-28 22:38:53 few-shot calibrate: base=0.425 peak=0.635 thr=0.53
+2026-10-28 22:41:41 silence started (packets=37857, recording=False, rssi=-58)
+2026-10-28 22:42:51 recovered after 70.3s (packets=37867)
+2026-10-28 22:42:55 silence started (packets=38094, recording=False, rssi=-40)
+2026-10-28 22:42:59 recovered after 4.7s (packets=38115)
+2026-10-28 22:48:25 mobile: victim calling Emergency Contact 09975553211 at 22:48:25
+2026-10-29 13:44:10 silence started (packets=8124, recording=False, rssi=-54)
+2026-10-29 13:45:46 recovered after 95.5s (packets=8142)
+2026-10-29 13:46:30 dev: alarms MUTED
+2026-10-29 13:48:11 dev: alarms unmuted
+2026-10-29 13:48:11 dev: alarms MUTED
+2026-10-29 13:48:14 dev: alarms unmuted
+2026-10-29 13:48:14 dev: simulated fall for 10s (prob 0.99)
+2026-10-29 13:48:26 silence started (packets=23253, recording=False, rssi=-46)
+2026-10-29 13:49:20 recovered after 53.6s (packets=23273)
+2026-10-29 13:55:37 few-shot calibrate: base=0.540 peak=0.660 thr=0.60
+2026-10-29 13:56:19 dev: alarms MUTED
+2026-10-29 13:57:11 dev: alarms unmuted
+2026-10-29 13:57:14 dev: simulated fall for 10s (prob 0.99)
+2026-10-29 13:57:43 dev: alarms MUTED
+2026-10-29 13:59:42 silence started (packets=84136, recording=False, rssi=-73)
+2026-10-29 19:17:35 dev: simulated fall 3.0s peak=0.924
+2026-10-29 19:17:39 dev: simulated fall 3.0s peak=0.935
+2026-10-29 19:17:43 dev: simulated fall 3.0s peak=0.934
+2026-10-29 19:17:47 dev: simulated fall 3.0s peak=0.906
+2026-10-29 19:17:51 dev: simulated fall 3.0s peak=0.865
+2026-10-29 19:18:34 stopwatch calibrate: fall=1.94s peak=0.920 noise=0.117 base_std=0.75 thr=0.52
+2026-10-29 19:18:34 stopwatch calibrate: fall=1.00s peak=0.920 noise=0.117 base_std=0.75 thr=0.52
+2026-10-29 19:18:35 stopwatch calibrate: fall=2.92s peak=0.920 noise=0.098 base_std=0.88 thr=0.51
+2026-10-29 19:22:20 dev: simulated fall 3.0s peak=0.915
+2026-10-29 19:22:23 mobile: victim calling Emergency Contact 09975553211 at 19:22:23
+2026-10-29 19:22:24 dev: simulated fall 3.0s peak=0.888
+2026-10-29 19:22:28 dev: simulated fall 3.0s peak=0.878
+2026-10-29 19:22:32 dev: simulated fall 3.0s peak=0.906
+2026-10-29 19:22:36 dev: simulated fall 3.0s peak=0.869
+2026-10-29 19:23:33 stopwatch calibrate: fall=1.94s peak=0.885 noise=0.128 base_std=0.76 thr=0.51
+2026-10-29 19:23:33 stopwatch calibrate: fall=1.94s peak=0.920 noise=0.117 base_std=0.75 thr=0.52
+2026-10-29 19:25:32 stopwatch calibrate: fall=1.94s peak=0.920 noise=0.126 base_std=0.75 thr=0.52
+2026-10-29 20:14:22 dev: simulated fall 3.0s peak=0.875
+2026-10-29 20:14:26 mobile: victim calling Emergency Contact 09975553211 at 20:14:26
+2026-10-29 20:14:43 dev: alarms MUTED
+2026-10-29 20:14:44 dev: simulated fall 3.0s peak=0.920
+2026-10-29 20:14:47 dev: alarms unmuted
+2026-10-29 20:15:24 dev: simulated fall 3.0s peak=0.893
+2026-10-29 20:15:55 dev: simulated fall 3.0s peak=0.903
+2026-10-29 20:15:59 mobile: victim calling Emergency Contact 09975553211 at 20:15:59
+2026-10-29 20:16:06 dev: simulated fall 3.0s peak=0.864
+2026-10-29 20:19:04 dev: alarms MUTED
+2026-10-29 20:19:04 dev: simulated fall 3.0s peak=0.907
+2026-10-29 20:19:13 dev: alarms unmuted
+2026-10-29 20:19:58 dev: alarms MUTED
+2026-10-29 20:20:00 dev: simulated fall 3.0s peak=0.933
+2026-10-29 20:20:13 dev: alarms unmuted
+2026-10-29 20:22:00 dev: simulated fall 3.0s peak=0.929
+2026-10-29 20:22:20 dev: simulated fall 3.0s peak=0.868
+2026-10-29 20:22:46 mobile: victim calling Emergency Contact 09975553211 at 20:22:46
+2026-10-29 20:25:54 dev: simulated fall 3.0s peak=0.930
+2026-10-29 20:36:40 mobile: victim calling Emergency Contact 09975553211 at 20:36:40
+2026-10-29 20:37:13 mobile: victim calling Emergency Contact 09975553211 at 20:37:13
+2026-10-29 20:37:22 dev: simulated fall 3.0s peak=0.916
+2026-10-29 20:37:35 dev: simulated fall 3.0s peak=0.910
+2026-10-29 20:37:57 mobile: victim calling Emergency Contact 09975553211 at 20:37:57
+2026-10-29 20:38:02 dev: simulated fall 3.0s peak=0.878
+2026-10-29 20:38:49 dev: simulated fall 3.0s peak=0.929
+2026-10-29 20:39:07 dev: simulated fall 3.0s peak=0.928
+2026-10-29 20:40:11 dev: simulated fall 3.0s peak=0.917
+2026-10-29 20:40:39 dev: simulated fall 3.0s peak=0.868
+2026-10-29 20:42:39 mobile: victim calling Emergency Contact 09975553211 at 20:42:39
+2026-10-29 20:44:09 mobile: victim calling Emergency Contact 09975553211 at 20:44:09
+2026-10-29 20:46:29 dev: simulated fall 3.0s peak=0.862
+2026-10-29 20:46:32 mobile: victim calling Emergency Contact 09975553211 at 20:46:32
+2026-10-29 20:55:30 dev: simulated fall 3.0s peak=0.914
+2026-10-29 20:55:42 dev: simulated fall 3.0s peak=0.914
+2026-10-29 20:55:45 mobile: victim calling Emergency Contact 09975553211 at 20:55:45
+2026-10-29 20:56:14 dev: simulated fall 3.0s peak=0.913
+2026-10-29 20:56:17 mobile: victim calling Emergency Contact 09975553211 at 20:56:17
+2026-10-29 20:56:56 dev: simulated fall 3.0s peak=0.935
+2026-10-29 21:04:45 dev: alarms MUTED
+2026-10-29 21:04:45 dev: simulated fall 3.0s peak=0.926
+2026-10-29 21:04:58 dev: alarms unmuted
+2026-10-29 21:06:36 dev: simulated fall 3.0s peak=0.890
+2026-10-29 21:06:58 dev: simulated fall 3.0s peak=0.895
+2026-10-29 21:07:41 dev: simulated fall 3.0s peak=0.925
+2026-10-29 21:08:08 dev: simulated fall 3.0s peak=0.921
+2026-10-29 21:08:32 dev: simulated fall 3.0s peak=0.868
+2026-10-29 21:08:46 dev: simulated fall 3.0s peak=0.879
+2026-10-29 21:08:49 stopwatch calibrate: fall=1.27s peak=0.710 noise=0.043 base_std=0.77 thr=0.38
+2026-10-29 21:09:08 dev: simulated fall 3.0s peak=0.871
+2026-10-29 21:09:11 stopwatch calibrate: fall=1.30s peak=0.635 noise=0.091 base_std=0.50 thr=0.36
+2026-10-29 21:11:33 dev: alarms MUTED
+2026-10-29 21:11:34 dev: simulated fall 3.0s peak=0.861
+2026-10-29 21:11:44 dev: alarms unmuted
+2026-10-29 21:13:09 dev: simulated fall 3.0s peak=0.886
+2026-10-29 21:13:37 dev: simulated fall 3.0s peak=0.884
+2026-10-29 21:13:52 dev: simulated fall 3.0s peak=0.907
+2026-10-29 21:14:09 dev: simulated fall 3.0s peak=0.921
+2026-10-29 21:14:58 dev: simulated fall 3.0s peak=0.931
+2026-10-29 21:15:00 stopwatch calibrate: fall=1.09s peak=0.595 noise=0.077 base_std=0.84 thr=0.35
+2026-10-29 21:23:49 silence started (packets=283636, recording=False, rssi=-24)
+2026-10-30 07:52:23 dev: simulated fall 3.0s peak=0.931
+2026-10-30 07:52:46 dev: simulated fall 3.0s peak=0.914
+2026-10-30 07:59:20 dev: simulated fall 3.0s peak=0.922
+2026-10-30 07:59:36 dev: simulated fall 3.0s peak=0.871
+2026-10-30 07:59:40 mobile: victim calling Emergency Contact 09760313451 at 07:59:40
+2026-10-30 08:09:17 dev: simulated fall 3.0s peak=0.867
+2026-10-30 08:09:20 mobile: victim calling Emergency Contact 09760313451 at 08:09:20
+2026-10-30 11:31:31 dev: simulated fall 3.0s peak=0.887
+2026-10-30 11:31:34 mobile: victim calling Emergency Contact 09760313451 at 11:31:34
+2026-10-30 11:32:00 mobile: victim calling Emergency Contact 09760313451 at 11:32:00
+2026-10-30 11:32:11 dev: alarms MUTED
+2026-10-30 11:32:13 dev: simulated fall 3.0s peak=0.939
+2026-10-30 11:32:19 dev: simulated fall 3.0s peak=0.901
+2026-10-30 11:34:27 dev: alarms MUTED
+2026-10-30 11:34:42 dev: alarms MUTED
+2026-10-30 11:34:43 dev: alarms MUTED
+2026-10-30 11:34:44 dev: alarms MUTED
+2026-10-30 11:35:54 dev: alarms unmuted
+2026-10-30 11:35:55 dev: alarms MUTED
+2026-10-30 11:35:56 dev: simulated fall 3.0s peak=0.903
+2026-10-30 11:36:03 dev: simulated fall 3.0s peak=0.907
+2026-10-30 11:36:06 stopwatch calibrate: fall=1.37s peak=0.630 noise=0.147 base_std=0.93 thr=0.39
+2026-10-30 11:36:59 dev: alarms unmuted
+2026-10-30 11:37:04 dev: simulated fall 3.0s peak=0.887
+2026-10-30 11:37:09 mobile: victim calling Tes 101010101010 at 11:37:09
+2026-10-30 11:37:09 mobile: victim calling Emergency Contact 09760313451 at 11:37:09
+2026-10-30 11:37:33 dev: simulated fall 3.0s peak=0.905
+2026-10-30 11:37:37 mobile: victim calling Emergency Contact 09760313451 at 11:37:37
+2026-10-30 11:38:02 dev: simulated fall 3.0s peak=0.917
+2026-10-30 11:38:06 mobile: victim calling Emergency Contact 09760313451 at 11:38:06
+2026-10-30 12:02:04 silence started (packets=27602, recording=False, rssi=-41)
+2026-10-30 12:48:27 mobile: victim calling Test 09975027466 at 12:48:27
+2026-10-30 12:49:07 recovered after 2823.1s (packets=27623)
+2026-10-30 12:49:19 dev: alarms MUTED
+2026-10-30 12:49:28 dev: alarms unmuted
+2026-10-30 12:49:28 dev: simulated fall 3.0s peak=0.926
+2026-10-30 12:49:31 mobile: victim calling Emergency Contact 09760313451 at 12:49:31
+2026-10-30 12:49:55 dev: alarms MUTED
+2026-10-30 12:50:02 dev: alarms unmuted
+2026-10-30 12:50:03 dev: alarms MUTED
+2026-10-30 12:50:06 dev: alarms unmuted
+2026-10-30 12:50:06 dev: simulated fall 3.0s peak=0.889
+2026-10-30 12:50:36 dev: alarms MUTED
+2026-10-30 12:50:47 dev: alarms unmuted
+2026-10-30 12:50:49 dev: simulated fall 3.0s peak=0.898
+2026-10-30 12:50:53 mobile: victim calling Emergency Contact 09760313451 at 12:50:53
+2026-10-30 12:51:33 dev: alarms MUTED
+2026-10-30 12:51:51 dev: alarms unmuted
+2026-10-30 12:51:51 dev: simulated fall 3.0s peak=0.907
+2026-10-30 12:52:29 dev: alarms MUTED
+2026-10-30 12:52:34 dev: alarms unmuted
+2026-10-30 12:52:34 dev: simulated fall 3.0s peak=0.876
+2026-10-30 12:52:37 mobile: victim calling Emergency Contact 09760313451 at 12:52:37
+2026-10-30 12:53:12 dev: alarms MUTED
+2026-10-30 12:53:18 dev: alarms unmuted
+2026-10-30 12:53:18 dev: simulated fall 3.0s peak=0.874
+2026-10-30 12:53:38 mobile: victim calling Emergency Contact 09760313451 at 12:53:38
+2026-10-30 12:54:01 dev: alarms MUTED
+2026-10-30 12:54:05 dev: alarms unmuted
+2026-10-30 12:54:06 dev: simulated fall 3.0s peak=0.899
+2026-10-30 12:54:10 mobile: victim calling Emergency Contact 09760313451 at 12:54:10
+2026-10-30 12:55:45 dev: alarms MUTED
+2026-10-30 12:56:04 dev: alarms unmuted
+2026-10-30 12:56:04 dev: alarms MUTED
+2026-10-30 12:56:06 dev: alarms unmuted
+2026-10-30 12:56:10 dev: simulated fall 3.0s peak=0.906
+2026-10-30 12:56:41 dev: alarms MUTED
+2026-10-30 12:56:42 dev: alarms unmuted
+2026-10-30 12:56:42 dev: alarms MUTED
+2026-10-30 12:56:55 dev: alarms unmuted
+2026-10-30 12:56:55 dev: simulated fall 3.0s peak=0.929
+2026-10-30 12:56:58 mobile: victim calling Emergency Contact 09760313451 at 12:56:58
+2026-10-30 13:01:53 dev: simulated fall 3.0s peak=0.925
+2026-10-30 13:01:57 mobile: victim calling Emergency Contact 09760313451 at 13:01:57
+2026-10-30 13:02:32 dev: simulated fall 3.0s peak=0.936
+2026-10-30 13:02:35 mobile: victim calling Emergency Contact 09760313451 at 13:02:35
+2026-10-30 13:02:42 dev: simulated fall 3.0s peak=0.922
+2026-10-30 13:02:46 mobile: victim calling Emergency Contact 09760313451 at 13:02:46
+2026-10-30 13:03:05 dev: alarms MUTED
+2026-10-30 13:03:05 dev: alarms unmuted
+2026-10-30 13:03:11 dev: simulated fall 3.0s peak=0.938
+2026-10-30 13:03:24 dev: simulated fall 3.0s peak=0.937
+2026-10-30 13:03:27 mobile: victim calling Emergency Contact 09760313451 at 13:03:27
+2026-10-30 13:31:31 dev: alarms MUTED
+2026-10-30 13:31:34 dev: alarms unmuted
+2026-10-30 13:31:34 dev: simulated fall 3.0s peak=0.924
+2026-10-30 13:31:38 mobile: victim calling Emergency Contact 09760313451 at 13:31:38
+2026-10-30 13:31:44 dev: alarms MUTED
+2026-10-30 13:31:48 dev: alarms unmuted
+2026-10-30 13:51:54 silence started (packets=395030, recording=False, rssi=-29)
+2026-10-30 13:57:55 recovered after 360.6s (packets=395045)
+2026-10-30 13:58:08 silence started (packets=35, recording=False, rssi=-24)
+2026-10-30 13:58:23 recovered after 15.2s (packets=51)
+2026-10-30 13:58:52 silence started (packets=2761, recording=False, rssi=-28)
+2026-10-30 13:59:02 dev: alarms MUTED
+2026-10-30 13:59:06 dev: simulated fall 3.0s peak=0.886
+2026-10-30 13:59:06 dev: alarms unmuted
+2026-10-30 13:59:09 mobile: victim calling Emergency Contact 09760313451 at 13:59:09
+2026-10-30 14:00:01 dev: alarms MUTED
+2026-10-30 14:39:40 silence started (packets=121791, recording=False, rssi=-40)
+2026-10-30 14:40:04 dev: alarms MUTED
+2026-10-30 14:40:12 dev: alarms unmuted
+2026-10-30 14:40:12 dev: alarms MUTED
+2026-10-30 14:40:28 dev: alarms unmuted
+2026-10-30 14:40:31 dev: simulated fall 3.0s peak=0.912
+2026-10-30 14:40:34 mobile: victim calling Emergency Contact 09760313451 at 14:40:34
+2026-10-30 14:42:15 dev: alarms MUTED
+2026-10-30 14:44:42 dev: alarms MUTED
+2026-10-30 14:44:43 dev: alarms unmuted
+2026-10-30 14:45:09 dev: simulated fall 3.0s peak=0.919
+2026-10-30 14:46:20 dev: alarms MUTED
+2026-10-30 14:46:21 dev: alarms unmuted
+2026-10-30 14:46:23 dev: simulated fall 3.0s peak=0.904
+2026-10-30 14:46:36 dev: alarms MUTED
+2026-10-30 14:46:36 dev: alarms unmuted
+2026-10-30 14:46:36 dev: simulated fall 3.0s peak=0.907
+2026-10-30 14:46:43 dev: alarms MUTED
+2026-10-30 14:46:43 dev: alarms unmuted
+2026-10-30 14:46:48 dev: simulated fall 3.0s peak=0.874
+2026-10-30 14:46:57 dev: alarms MUTED
+2026-10-30 14:46:58 dev: alarms unmuted
+2026-10-30 14:47:05 silence started (packets=6698, recording=False, rssi=-28)
+2026-10-30 14:47:05 dev: simulated fall 3.0s peak=0.925
+2026-10-30 14:47:13 dev: simulated fall 3.0s peak=0.886
+2026-10-30 14:47:46 dev: simulated fall 3.0s peak=0.923
+2026-10-30 14:47:51 mobile: victim calling Emergency Contact 09760313451 at 14:47:51
+2026-10-30 14:48:05 dev: alarms MUTED
+2026-10-30 14:48:20 silence started (packets=3342, recording=False, rssi=-46)
+2026-10-30 14:48:23 dev: alarms unmuted
+2026-10-30 14:48:23 dev: alarms MUTED
+2026-10-30 14:48:25 dev: alarms unmuted
+2026-10-30 14:48:25 dev: simulated fall 3.0s peak=0.897
+2026-10-30 14:48:29 mobile: victim calling Emergency Contact 09760313451 at 14:48:29
+2026-10-30 14:49:10 dev: alarms MUTED
+2026-10-30 14:49:20 dev: alarms unmuted
+2026-10-30 14:49:22 dev: simulated fall 3.0s peak=0.902
+2026-10-30 14:49:52 dev: alarms MUTED
+2026-10-30 14:50:01 dev: simulated fall 3.0s peak=0.867
+2026-10-30 14:50:01 dev: alarms unmuted
+2026-10-30 14:50:05 mobile: victim calling Emergency Contact 09760313451 at 14:50:05
+2026-10-30 14:50:23 dev: alarms MUTED
+2026-10-30 14:50:26 dev: simulated fall 3.0s peak=0.874
+2026-10-30 14:50:26 dev: alarms unmuted
+2026-10-30 14:50:29 mobile: victim calling Emergency Contact 09760313451 at 14:50:29
+2026-10-30 14:50:45 dev: alarms MUTED
+2026-10-30 14:50:53 dev: simulated fall 3.0s peak=0.936
+2026-10-30 14:50:54 dev: alarms unmuted
+2026-10-30 14:51:06 dev: alarms MUTED
+2026-10-30 14:51:15 dev: alarms MUTED
+2026-10-30 14:51:24 dev: alarms unmuted
+2026-10-30 14:51:24 dev: simulated fall 3.0s peak=0.879
+2026-10-30 14:51:28 mobile: victim calling Emergency Contact 09760313451 at 14:51:28
+2026-10-30 14:51:36 dev: alarms MUTED
+2026-10-30 14:51:39 dev: alarms unmuted
+2026-10-30 14:51:39 dev: simulated fall 3.0s peak=0.882
+2026-10-30 14:51:59 dev: alarms MUTED
+2026-10-30 14:52:02 dev: alarms unmuted
+2026-10-30 14:52:02 dev: simulated fall 3.0s peak=0.902
+2026-10-30 14:52:06 mobile: victim calling Emergency Contact 09760313451 at 14:52:06
+2026-10-30 14:52:33 dev: alarms MUTED
+2026-10-30 14:52:35 dev: alarms unmuted
+2026-10-30 14:52:35 dev: simulated fall 3.0s peak=0.867
+2026-10-30 14:52:39 mobile: victim calling Emergency Contact 09760313451 at 14:52:39
+2026-10-30 14:53:09 dev: alarms MUTED
+2026-10-30 14:53:10 dev: alarms unmuted
+2026-10-30 14:53:19 dev: simulated fall 3.0s peak=0.882
+2026-10-30 14:53:22 dev: alarms MUTED
+2026-10-30 14:53:39 dev: alarms unmuted
+2026-10-30 14:53:44 dev: simulated fall 3.0s peak=0.916
+2026-10-30 14:53:46 dev: alarms MUTED
+2026-10-30 14:53:47 mobile: victim calling Emergency Contact 09760313451 at 14:53:47
+2026-10-30 14:54:59 dev: alarms unmuted
+2026-10-30 14:55:00 dev: alarms MUTED
+2026-10-30 14:55:04 dev: alarms unmuted
+2026-10-30 14:55:04 dev: simulated fall 3.0s peak=0.875
+2026-10-30 14:55:07 dev: alarms MUTED
+2026-10-30 14:55:08 mobile: victim calling Emergency Contact 09760313451 at 14:55:08
+2026-10-30 14:55:42 dev: alarms unmuted
+2026-10-30 14:55:43 dev: alarms MUTED
+2026-10-30 14:55:45 dev: alarms unmuted
+2026-10-30 14:55:46 dev: simulated fall 3.0s peak=0.928
+2026-10-30 14:55:47 dev: alarms MUTED
+2026-10-30 14:55:49 mobile: victim calling Emergency Contact 09760313451 at 14:55:49
+2026-10-30 14:58:05 silence started (packets=55817, recording=False, rssi=-45)
+2026-10-30 15:13:20 recovered after 914.7s (packets=55817)
+2026-10-30 15:14:09 silence started (packets=1720, recording=False, rssi=-12)
+2026-10-30 15:14:29 recovered after 19.8s (packets=1724)
+2026-10-30 15:23:08 silence started (packets=51918, recording=False, rssi=-9)
+2026-10-30 15:27:44 dev: alarms MUTED
+2026-10-30 15:27:47 dev: alarms unmuted
+2026-10-30 15:27:48 dev: alarms MUTED
+2026-10-30 15:27:52 dev: alarms unmuted
+2026-10-30 15:27:52 dev: simulated fall 3.0s peak=0.923
+2026-10-30 15:27:56 mobile: victim calling Emergency Contact 09760313451 at 15:27:56
+2026-10-30 15:37:25 dev: alarms MUTED
+2026-10-30 15:37:30 dev: alarms unmuted
+2026-10-30 15:37:33 dev: alarms MUTED
+2026-10-30 15:37:39 dev: simulated fall 3.0s peak=0.862
+2026-10-30 15:37:39 dev: alarms unmuted
+2026-10-30 15:37:40 dev: alarms MUTED
+2026-10-30 15:37:44 stopwatch calibrate: fall=3.12s peak=0.510 noise=0.124 base_std=0.86 thr=0.35
+2026-10-30 15:37:51 silence started (packets=3913, recording=False, rssi=-13)
+2026-10-30 15:37:58 dev: alarms MUTED
+2026-10-30 15:38:07 dev: simulated fall 3.0s peak=0.932
+2026-10-30 15:39:15 dev: alarms MUTED
+2026-10-30 15:39:18 dev: alarms unmuted
+2026-10-30 15:39:32 dev: alarms MUTED
+2026-10-30 15:39:35 dev: alarms unmuted
+2026-10-30 15:39:35 dev: simulated fall 3.0s peak=0.938
+2026-10-30 15:39:37 dev: alarms MUTED
+2026-10-30 15:39:39 mobile: victim calling Emergency Contact 09760313451 at 15:39:39
+2026-10-30 15:39:40 silence started (packets=1817, recording=False, rssi=-16)
+2026-10-30 15:39:50 dev: alarms unmuted
+2026-10-30 15:41:28 recovered after 107.8s (packets=1817)
+2026-10-30 15:42:29 silence started (packets=2774, recording=False, rssi=-16)
+2026-10-30 16:20:40 silence started (packets=8016, recording=False, rssi=-43)
+2026-10-30 16:20:50 recovered after 9.4s (packets=8037)
+2026-10-30 16:20:57 silence started (packets=8625, recording=False, rssi=-36)
+2026-10-30 16:21:34 dev: alarms MUTED
+2026-10-30 16:21:47 dev: simulated fall 3.0s peak=0.898
+2026-10-30 16:21:53 dev: simulated fall 3.0s peak=0.874
+2026-10-30 16:22:08 dev: simulated fall 3.0s peak=0.877
+2026-10-30 16:22:20 dev: alarms unmuted
+2026-10-30 16:22:47 dev: simulated fall 3.0s peak=0.862
+2026-10-30 16:22:51 stopwatch calibrate: fall=2.65s peak=0.675 noise=0.267 base_std=0.67 thr=0.47
+2026-10-30 16:23:57 dev: alarms MUTED
+2026-10-30 16:31:50 dev: alarms MUTED
+2026-10-30 16:32:13 dev: alarms MUTED
+2026-10-30 16:32:32 dev: alarms MUTED
+2026-10-30 16:36:10 silence started (packets=99474, recording=False, rssi=-44)
+2026-11-19 15:32:37 dev: simulated fall 3.0s peak=0.892
+2026-11-19 15:32:48 dev: simulated fall 3.0s peak=0.897
+2026-11-22 13:55:25 dev: simulated fall 3.0s peak=0.917
+2026-11-22 13:55:28 mobile: victim calling father 09977737753 at 13:55:28
+2026-11-22 13:56:10 dev: simulated fall 3.0s peak=0.893
+2026-11-22 13:56:14 mobile: victim calling test 09975027466 at 13:56:14
+2026-11-23 16:55:50 few-shot calibrate: base=0.650 peak=0.650 thr=0.65 (fall peak 0.65 barely above noise 0.65 — retry the fall)
+2026-11-23 08:57:12 mobile: victim calling Test 09975027466 at 08:57:12
+2026-11-23 08:57:12 mobile: victim calling Rod 09760313451 at 08:57:12
+2026-11-23 08:57:24 dev: alarms MUTED
+2026-11-23 08:57:29 dev: simulated fall 3.0s peak=0.872
+2026-11-23 08:57:41 dev: simulated fall 3.0s peak=0.924
+2026-11-23 08:57:49 dev: alarms unmuted
+2026-11-23 08:57:53 dev: simulated fall 3.0s peak=0.920
+2026-11-23 08:57:57 stopwatch calibrate: fall=2.36s peak=0.690 noise=0.154 base_std=0.84 thr=0.42
+2026-11-23 08:57:57 dev: alarms MUTED
+2026-11-23 08:58:38 dev: simulated fall 3.0s peak=0.926
+2026-11-23 08:58:43 dev: alarms unmuted
+2026-11-23 08:58:45 mobile: victim calling Test 09975027466 at 08:58:45
+2026-11-23 09:06:06 mobile: victim calling Test 09975027466 at 09:06:06
+2026-11-23 09:06:25 few-shot calibrate: base=0.600 peak=0.550 thr=0.57 (fall peak 0.55 barely above noise 0.60 — retry the fall)
+2026-11-23 09:07:11 mobile: victim calling Test 09975027466 at 09:07:11
+2026-11-23 09:08:37 mobile: victim calling Test 09975027466 at 09:08:37
+2026-11-23 09:08:41 few-shot calibrate: base=0.470 peak=0.720 thr=0.59
+2026-11-23 09:09:00 mobile: victim calling Test 09975027466 at 09:09:00
+2026-11-23 09:09:29 mobile: victim calling Test 09975027466 at 09:09:29
+2026-11-23 09:11:13 mobile: victim calling Test 09975027466 at 09:11:13
+2026-11-23 15:48:10 few-shot calibrate: base=0.765 peak=0.690 thr=0.73 (fall peak 0.69 barely above noise 0.77 — retry the fall)
+2026-11-23 15:50:14 few-shot calibrate: base=0.605 peak=0.685 thr=0.65
+2026-11-23 15:51:29 window closed karim gay_20261123_155126.log n=301 span=3.00s
+2026-11-23 15:51:46 window closed karim gay real_20261123_155136.log n=1000 span=10.00s
+2026-11-23 15:55:17 dev: simulated fall 3.0s peak=0.871
+2026-11-23 15:55:41 dev: simulated fall 3.0s peak=0.864
+2026-11-23 15:55:54 dev: simulated fall 3.0s peak=0.922
+2026-11-23 15:58:11 dev: simulated fall 3.0s peak=0.927
+2026-11-23 15:59:52 dev: simulated fall 3.0s peak=0.882
+2026-11-23 15:59:58 dev: simulated fall 3.0s peak=0.873
+2026-11-23 16:00:03 dev: simulated fall 3.0s peak=0.864
+2026-11-23 16:00:06 mobile: victim calling Rod 09760313451 at 16:00:06
+2026-11-23 16:00:06 mobile: victim calling Test 09975027466 at 16:00:06
+2026-11-23 16:01:10 dev: simulated fall 3.0s peak=0.908
+2026-11-23 16:01:14 mobile: victim calling Test 09975027466 at 16:01:14
+2026-11-23 16:03:05 dev: simulated fall 3.0s peak=0.923
+2026-11-23 16:03:09 mobile: victim calling Test 09975027466 at 16:03:09
+2026-11-23 16:11:58 dev: simulated fall 3.0s peak=0.929
+2026-11-23 16:12:02 mobile: victim calling Test 09975027466 at 16:12:02
+2026-11-23 16:12:02 mobile: victim calling Rod 09760313451 at 16:12:02
+2026-11-23 16:14:10 dev: simulated fall 3.0s peak=0.890
+2026-11-23 16:14:13 mobile: victim calling Test 09975027466 at 16:14:13
+2026-11-23 16:15:23 dev: simulated fall 3.0s peak=0.916
+2026-11-23 16:15:26 mobile: victim calling Test 09975027466 at 16:15:26
+2026-11-23 16:18:24 mobile: victim calling Test 09975027466 at 16:18:24
+2026-11-23 16:20:06 silence started (packets=212849, recording=False, rssi=-42)
+2026-11-23 16:27:10 silence started (packets=254739, recording=False, rssi=-73)

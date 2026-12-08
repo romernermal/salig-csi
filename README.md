@@ -15,6 +15,9 @@ laptop, where it is parsed, labelled and used to train fall detectors.
 - `mobile_app.html`, `mobile_apk/` — mobile front-end source (build output and `node_modules` excluded).
 - `esp-csi/examples/get-started/{csi_recv,csi_send}/{main/app_main.c,sdkconfig.defaults}` — the two vendor firmware files that matter for the binary-output optimization. The rest of `esp-csi` and all of `esp-idf` are **not** included.
 - `captures/` — `settings.json` plus a small sample of recent `.log` clips; `DATA_MANIFEST.txt` indexes all bulk data left out.
+- `audit_data/` — the full training dataset compressed by room (`dataset_cluttered.tar.gz`, `dataset_non_cluttered.tar.gz`; quarantined jumps excluded) and `stat_fall_captures.tar.gz`. Extract with `tar -xzf <archive> -C <destination>`.
+- `models/` — all four joblib bundles plus root `fall_model.joblib`. They are stale per `IMPORTANT! OPTIMIZATIONS.txt`, which is precisely why an audit needs them.
+- `stat_fall_log.jsonl`, `stat_fall_log.jsonl.1`, `csi_stalls.log` — statistical-detector event logs and link diagnostics.
 
 ## Running
 
@@ -26,4 +29,4 @@ python3 analyze_csi.py captures/<clip>.log
 python3 train_fall.py --models
 ```
 
-This is a code-review subset, not a runnable lab image: the full dataset, recordings and trained model bundles are intentionally excluded. See `documentation.md` for capture protocol, hardware setup and the current results.
+This snapshot contains the code, full training dataset, model bundles and statistical-detector logs needed for a data/model audit. Still excluded: the bulk captures library, `RECORDINGS/`, quarantined jump clips, vendor SDKs, `.venv`, `node_modules` and transfer archives — `DATA_MANIFEST.txt` lists them all. See `documentation.md` for capture protocol, hardware setup and current results.
