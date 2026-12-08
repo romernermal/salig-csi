@@ -1,0 +1,29 @@
+{
+ "threshold": 4.55,
+ "rate": 10,
+ "label": "karim gay real",
+ "timer": "10",
+ "preroll": "0",
+ "automark": false,
+ "show": {
+  "mean": true,
+  "max": true,
+  "fast": true,
+  "amp": true,
+  "thr": true,
+  "base": true,
+  "packet": true
+ },
+ "thr_fast": 0.25,
+ "use_mean": true,
+ "use_fast": true,
+ "use_statfall": false,
+ "live_frames": 200,
+ "follow": false,
+ "auto_y": true,
+ "view_controls": true,
+ "bar_borders": false,
+ "packet_x_packets": true,
+ "fall_thr": 0.95,
+ "location": "Room 1"
+}

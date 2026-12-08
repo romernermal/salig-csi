@@ -30,6 +30,7 @@ mobile_apk_backup_*/
 *.jsonl.*
 *.joblib
 bun.lock
+package.json
 *.rar
 *.tar.gz
 *.mp3
