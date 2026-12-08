@@ -45,7 +45,10 @@ SEED = 0
 
 def _cache_path():
     core_st = Path(tf.csi_core.__file__).stat()
-    key = (f"{tf.PARSER_VERSION}:{int(core_st.st_mtime)}:"
+    clips = sorted((p.name, p.stat().st_mtime_ns, p.stat().st_size)
+                   for p in DATA.rglob("*.log") if p.is_file()) if DATA.is_dir() else []
+    sig = hashlib.sha256(repr(clips).encode()).hexdigest()[:12]
+    key = (f"{tf.PARSER_VERSION}:{int(core_st.st_mtime)}:{sig}:"
            f"{tf.WIN}:{tf.STEP}:{tf.NORM_SPAN}:{DATA.resolve()}")
     digest = hashlib.sha256(key.encode()).hexdigest()[:12]
     return Path(f"/tmp/csi_cluttered_cache_{digest}.pkl")

@@ -391,10 +391,13 @@ def load_dataset(root, by_folder, classes):
     Xs, ys, groups, names = [], [], [], []
     tot_frames = tot_skipped = 0
     for p, clip in discover_clips(root, by_folder):
+        # A `crowd` folder is not a class of its own: honour MARK START/END
+        # (fall vs. adl) and use unmarked crowd windows as ADL hard negatives.
+        crowd = clip == "crowd"
         try:
             Xi, yi, _, n_fr, n_sk = window_rows(
-                p, clip, classes, None,
-                use_marks=not by_folder, return_stats=True,
+                p, "adl" if crowd else clip, classes, None,
+                use_marks=(not by_folder) or crowd, return_stats=True,
             )
             tot_frames += n_fr
             tot_skipped += n_sk
@@ -454,7 +457,7 @@ def fit_rf(X, y, groups=None, *, n_estimators=RF_ESTIMATORS,
             splits = [
                 (tr, va)
                 for tr, va in GroupKFold(n_splits=n_splits).split(X, y, groups)
-                if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 1
+                if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 2
             ]
             if len(splits) >= 2:
                 cal = CalibratedClassifierCV(base, method=method, cv=splits)
@@ -534,9 +537,9 @@ def select_oof_threshold(probs, groups, clip_is_fall, max_far=0.10):
             # Maximize recall, then minimize FAR, then prefer smallest threshold meeting constraint.
             key = (rec, -far, -thr)
             if best is None or key > best[0]:
-                best = (key, (float(min(1.0, thr)), rec, far, tp, fp, fn, tn))
+                best = (key, (float(thr), rec, far, tp, fp, fn, tn))
     if best is None:
-        thr = float(min(1.0, neg.max() + 1e-6))
+        thr = float(neg.max() + 1e-6)
         tp = int((pos >= thr).sum())
         fp = int((neg >= thr).sum())
         return thr, tp / len(pos), fp / len(neg), tp, fp, len(pos) - tp, len(neg) - fp
@@ -620,7 +623,8 @@ def train_report(X, y, groups, names, class_names, out_dir=None, dry_run=False):
         out_dir.mkdir(parents=True, exist_ok=True)
         pos_name = class_names[1] if len(class_names) == 2 else None
         bundle = {"model": clf, **bundle_provenance(
-            class_names, pos_name, extra={"live_thr": live_thr}
+            class_names, pos_name, win=WIN, step=STEP, norm_span=NORM_SPAN,
+            post_peak=POST_PEAK, extra={"live_thr": live_thr},
         )}
         joblib.dump(bundle, out_dir / "model.joblib")
         (out_dir / "report.txt").write_text("\n".join(lines) + "\n")
@@ -735,8 +739,14 @@ def cmd_predict(model_name, logfile, verbose):
     span = b.get("norm_span")
     if span is None:
         sys.exit("model predates per-clip z-score normalisation — retrain")
-    global WIN, STEP, THR
-    WIN, STEP, THR = b.get("win", WIN), b.get("step", STEP), b.get("thr", THR)
+    post = b.get("post_peak")
+    if post is None or len(post) != 2:
+        sys.exit("model predates post_peak provenance — retrain")
+    global WIN, STEP, THR, POST_PEAK
+    WIN, STEP, THR = int(b.get("win", WIN)), int(b.get("step", STEP)), float(b.get("thr", THR))
+    POST_PEAK = (int(post[0]), int(post[1]))
+    if WIN < 1 or STEP < 1 or not (0 <= POST_PEAK[0] < POST_PEAK[1]):
+        sys.exit("model window/post_peak provenance is invalid — retrain")
     classes = b.get("classes", [])
     m, skipped, marks = core_parse(logfile)
     if skipped:

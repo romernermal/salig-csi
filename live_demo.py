@@ -40,6 +40,8 @@ def load():
         sys.exit("demo_model.features != train_fall.FEATURES — retrain with train_demo.py")
     if b.get("post_peak") != tf.POST_PEAK:
         sys.exit("demo_model was built with a different post_peak window — retrain")
+    if b.get("win") != tf.WIN or b.get("step") != tf.STEP:
+        sys.exit("demo_model was built with a different win/step — retrain")
     if (b.get("format") != tf.DATA_FORMAT
             or b.get("parser_version") != tf.PARSER_VERSION
             or b.get("rate_hz") != tf.RATE_HZ):

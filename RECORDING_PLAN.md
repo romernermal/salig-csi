@@ -32,7 +32,7 @@ Purpose: close two verified dataset gaps before retraining production models:
 - **Target folders:**
   - `dataset/non_cluttered/crowd/` (**10 clips**)
   - `dataset/cluttered/crowd/` (**10 clips**)
-- **Participants:** **5 people total** — **4 walkers + 1 designated faller** per clip (rotate the faller across subjects `s01`..`s05` so `subject=` supports leave-one-subject-out splits!).
+- **Participants:** **5 people total** — **4 walkers + 1 designated faller** per clip (rotate the faller across subjects `s01`..`s05`; `subject=` is recorded metadata for later subject-aware review — current CV groups by clip).
 - **Room field:** `non_cluttered` or `cluttered` matching target folder.
 - **Subject field:** faller ID (`s01`..`s05`; optionally tag group rotation in note sidecar).
 - **Duration & Timing:**
@@ -52,4 +52,4 @@ Purpose: close two verified dataset gaps before retraining production models:
    ```
    Confirm `skipped == 0`, `loss < 1%`, `len=256`, `rate ~100 Hz`, and valid `MARK START/END` spans with `subject=` and `room=` suffixes.
 2. Never mix legacy HT40 clips into `dataset/`.
-3. Re-run `python3 eval_in_room_grouped.py` and `python3 eval_cross_room_grouped.py` (with grouped splits by clip and subject) before retraining bundles.
+3. Re-run `python3 eval_in_room_grouped.py` and `python3 eval_cross_room_grouped.py` (grouped splits by clip; `subject=` is metadata, not yet a grouping key) before retraining bundles.

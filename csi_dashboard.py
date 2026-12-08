@@ -110,6 +110,8 @@ def _cors_headers(resp):
 reader = Reader()
 session = Session(reader)
 cfg = load_settings()
+# A user/calibrated threshold wins; otherwise adopt the bundle's OOF point.
+_has_fall_thr = "fall_thr" in cfg
 # Normalize keys the Tk app persists that csi_core defaults lack.
 cfg.setdefault("thr_fast", 12.0)
 cfg.setdefault("use_mean", True)
@@ -196,6 +198,8 @@ def load_rf_model():
                            f"— retrain to use the new ones")
         if b.get("post_peak") != tf.POST_PEAK:
             raise ValueError("post_peak differs from train_fall.py — retrain")
+        if b.get("win") != tf.WIN or b.get("step") != tf.STEP:
+            raise ValueError("win/step differ from train_fall.py — retrain")
         if (b.get("format") != tf.DATA_FORMAT
                 or b.get("parser_version") != tf.PARSER_VERSION
                 or b.get("rate_hz") != tf.RATE_HZ):
@@ -210,6 +214,8 @@ def load_rf_model():
 
 
 rf_bundle, rf_tf, rf_error = load_rf_model()
+if rf_bundle is not None and not _has_fall_thr:
+    cfg["fall_thr"] = float(rf_bundle.get("live_thr", 0.5))
 # prob: newest window, alarm_prob: probability that raised the current alert,
 # until: monotonic deadline of the alert hold. Alarm is derived from `until`
 # so it decays even if packets stop arriving.
